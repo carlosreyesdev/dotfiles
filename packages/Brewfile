@@ -1,8 +1,7 @@
 # Distro-agnostic CLI tools, toolchains, and fonts managed via Homebrew (Linuxbrew).
 # Applied automatically by chezmoi when this file changes.
 
-# Dotfiles & runtime managers
-brew "chezmoi"
+# Runtime & package managers
 brew "mise"
 brew "uv"
 brew "pnpm"
@@ -23,12 +22,9 @@ brew "tree-sitter-cli"
 brew "zoxide"
 
 # Git, GitHub, and DevOps
-brew "azure-cli"
 brew "gh"
 brew "git-delta"
 brew "gita"
-brew "k9s"
-brew "kubernetes-cli"
 brew "lazydocker"
 brew "lazygit"
 
