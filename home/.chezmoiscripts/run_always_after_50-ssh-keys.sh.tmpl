@@ -1,0 +1,44 @@
+{{- $missingGithub := not (stat (joinPath .chezmoi.homeDir ".ssh/id_ed25519_github_personal")) -}}
+{{- $missingGitlab := not (stat (joinPath .chezmoi.homeDir ".ssh/id_ed25519_gitlab_personal")) -}}
+{{- if and .generate_ssh_keys (or $missingGithub $missingGitlab) -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p "$HOME/.ssh"
+chmod 700 "$HOME/.ssh"
+
+keys=(
+  "github_personal:github-personal"
+  "gitlab_personal:gitlab-personal"
+)
+
+generated=()
+for entry in "${keys[@]}"; do
+  name="${entry%%:*}"
+  comment="${entry#*:}"
+  ed_key="$HOME/.ssh/id_ed25519_${name}"
+
+  if [ ! -f "$ed_key" ]; then
+    if [ ! -t 0 ]; then
+      echo "[dotfiles] Skipping SSH key generation for $ed_key (non-interactive shell; run 'chezmoi apply' in a terminal to set a passphrase)."
+      continue
+    fi
+    echo "[dotfiles] Generating ed25519 SSH key (bcrypt 100 rounds): $ed_key"
+    ssh-keygen -t ed25519 -a 100 -C "${comment}@$(hostname)" -f "$ed_key"
+    generated+=("${ed_key}.pub")
+  fi
+done
+
+if [ "${#generated[@]}" -gt 0 ]; then
+  echo ""
+  echo "============================================================"
+  echo "[dotfiles] New SSH public keys generated — add them to GitHub/GitLab:"
+  echo "============================================================"
+  for pub in "${generated[@]}"; do
+    echo ""
+    echo "--- $(basename "$pub") ---"
+    cat "$pub"
+  done
+  echo "============================================================"
+fi
+{{- end -}}

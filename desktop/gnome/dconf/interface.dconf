@@ -1,0 +1,6 @@
+[/]
+clock-format='12h'
+clock-show-weekday=true
+color-scheme='prefer-dark'
+cursor-size=24
+show-battery-percentage=true

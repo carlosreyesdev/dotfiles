@@ -1,0 +1,11 @@
+# Portable GNOME Shell extensions installed via gnome-extensions-cli (gext).
+# Ubuntu-specific extensions (dash-to-dock, appindicators, tiling-assistant) are
+# automatically mapped to their vanilla GNOME equivalents on non-Ubuntu distros.
+
+AlphabeticalAppGrid@stuarthayhurst
+Vitals@CoreCoding.com
+caffeine@patapon.info
+clipboard-indicator@tudmotu.com
+grand-theft-focus@zalckos.github.com
+no-screenshot-box@screenshot
+run-or-raise@edvard.cz

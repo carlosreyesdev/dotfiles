@@ -1,0 +1,41 @@
+{{- $dmiProduct := "" -}}
+{{- if stat "/sys/devices/virtual/dmi/id/product_name" -}}
+{{-   $dmiProduct = trim (include "/sys/devices/virtual/dmi/id/product_name") -}}
+{{- end -}}
+
+{{- $detectedHardware := "generic" -}}
+{{- if eq $dmiProduct "HP Envy x360 2-in-1 Laptop 16-ac0xxx" -}}
+{{-   $detectedHardware = "hp-envy-x360" -}}
+{{- end -}}
+
+{{- $isGnome := or (contains "GNOME" (env "XDG_CURRENT_DESKTOP")) (ne (lookPath "gnome-shell") "") -}}
+
+{{- $hardware := promptStringOnce . "hardware" "Hardware profile (hp-envy-x360 / generic)" $detectedHardware -}}
+{{- $installSystem := promptBoolOnce . "install_system" "Install base system packages & enable services (requires sudo)" true -}}
+{{- $installFlatpaks := promptBoolOnce . "install_flatpaks" "Install Flatpak GUI apps from packages/flatpaks.txt" true -}}
+{{- $applyGnome := false -}}
+{{- if $isGnome -}}
+{{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}
+{{- end -}}
+{{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
+{{- $manageMise := promptBoolOnce . "manage_mise" "Manage language runtimes with mise" true -}}
+{{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
+
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+[diff]
+  pager = "delta"
+
+[merge]
+  command = "nvim"
+  args = ["-d", "{{ "{{ .Destination }}" }}", "{{ "{{ .Source }}" }}", "{{ "{{ .Target }}" }}"]
+
+[data]
+  hardware = {{ $hardware | quote }}
+  is_gnome = {{ $isGnome }}
+  install_system = {{ $installSystem }}
+  install_flatpaks = {{ $installFlatpaks }}
+  apply_gnome = {{ $applyGnome }}
+  manage_brew = {{ $manageBrew }}
+  manage_mise = {{ $manageMise }}
+  generate_ssh_keys = {{ $generateSshKeys }}

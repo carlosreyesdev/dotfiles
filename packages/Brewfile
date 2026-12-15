@@ -1,0 +1,36 @@
+# Distro-agnostic CLI tools, toolchains, and fonts managed via Homebrew (Linuxbrew).
+# Applied automatically by chezmoi when this file changes.
+
+# Dotfiles & runtime managers
+brew "chezmoi"
+brew "mise"
+brew "uv"
+brew "pnpm"
+
+# Shell & terminal essentials
+brew "atuin"
+brew "bat"
+brew "btop"
+brew "eza"
+brew "fastfetch"
+brew "fd"
+brew "fzf"
+brew "glow"
+brew "neovim"
+brew "ripgrep"
+brew "starship"
+brew "tree-sitter-cli"
+brew "zoxide"
+
+# Git, GitHub, and DevOps
+brew "azure-cli"
+brew "gh"
+brew "git-delta"
+brew "gita"
+brew "k9s"
+brew "kubernetes-cli"
+brew "lazydocker"
+brew "lazygit"
+
+# Fonts
+cask "font-fira-code-nerd-font"

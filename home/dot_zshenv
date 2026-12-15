@@ -1,0 +1,2 @@
+# Ubuntu runs compinit in /etc/zsh/zshrc; we run it ourselves (faster).
+skip_global_compinit=1

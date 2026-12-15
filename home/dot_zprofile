@@ -1,0 +1,2 @@
+# zsh login shells: reuse ~/.profile (environment shared with bash)
+emulate sh -c '. "$HOME/.profile"'

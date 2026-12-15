@@ -1,0 +1,43 @@
+[core]
+    pager = delta
+
+[interactive]
+    diffFilter = delta --color-only
+
+[delta]
+    navigate = true  # use n and N to move between diff sections
+    line-numbers = true
+    dark = true
+    syntax-theme = ayu-dark
+    minus-style = syntax "#2b1a1f"
+    minus-emph-style = syntax "#4a2229"
+    plus-style = syntax "#18251c"
+    plus-emph-style = syntax "#25401f"
+    line-numbers-minus-style = "#f26d78"
+    line-numbers-plus-style = "#70bf56"
+    line-numbers-zero-style = "#5a6378"
+    line-numbers-left-style = "#5a6378"
+    line-numbers-right-style = "#5a6378"
+    file-style = "#e6b450" bold
+    file-decoration-style = "#e6b450" ul
+    hunk-header-style = file line-number syntax
+    hunk-header-decoration-style = "#5a6378" box
+
+[merge]
+    conflictStyle = zdiff3
+
+[init]
+    defaultBranch = main
+
+[user]
+    useConfigOnly = true
+
+[includeIf "gitdir:~/repos/personal/"]
+    path = ~/.config/git/personal.gitconfig
+
+[includeIf "gitdir:~/repos/other/"]
+    path = ~/.config/git/personal.gitconfig
+
+# Machine/work-specific overrides (untracked by git/chezmoi)
+[include]
+    path = ~/.config/git/local.gitconfig

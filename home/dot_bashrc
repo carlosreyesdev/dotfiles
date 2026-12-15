@@ -1,0 +1,26 @@
+# ~/.bashrc: minimal fallback bash. The main shell is zsh (~/.zshrc).
+
+# Interactive sessions only
+case $- in
+  *i*) ;;
+  *) return ;;
+esac
+
+. "$HOME/.config/shell/env.sh"
+
+HISTCONTROL=ignoreboth
+HISTSIZE=10000
+HISTFILESIZE=20000
+shopt -s histappend checkwinsize
+
+if [ -f /usr/share/bash-completion/bash_completion ]; then
+  . /usr/share/bash-completion/bash_completion
+fi
+
+command -v mise >/dev/null 2>&1 && eval "$(mise activate bash)"
+
+alias ls='ls --color=auto'
+alias ll='ls -alF'
+alias grep='grep --color=auto'
+
+PS1='\[\e[1;32m\]\u@\h\[\e[0m\]:\[\e[1;34m\]\w\[\e[0m\]\$ '

@@ -1,0 +1,9 @@
+# ~/.profile: executed by login shells (graphical session, TTY, SSH).
+# zsh sources it from ~/.zprofile.
+
+. "$HOME/.config/shell/env.sh"
+
+# If running bash, also source ~/.bashrc
+if [ -n "$BASH_VERSION" ] && [ -f "$HOME/.bashrc" ]; then
+  . "$HOME/.bashrc"
+fi

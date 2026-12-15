@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{- if .install_system }}
+# 1. Install minimal base system packages per distro family
+if [ -r /etc/os-release ]; then
+  # shellcheck disable=SC1091
+  . /etc/os-release
+fi
+
+DISTRO_FAMILY="${ID_LIKE:-${ID:-unknown}}"
+echo "[dotfiles] Detecting package manager (ID=${ID:-unknown}, ID_LIKE=${ID_LIKE:-none})..."
+
+if command -v apt-get >/dev/null 2>&1; then
+  sudo apt-get update
+  sudo apt-get install -y \
+    zsh git curl wget ca-certificates gnupg build-essential cmake pkg-config \
+    flatpak fontconfig unzip zip ffmpeg
+
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "[dotfiles] Installing Docker via official get.docker.com script..."
+    curl -fsSL https://get.docker.com | sudo sh
+  fi
+
+  if ! command -v tailscale >/dev/null 2>&1; then
+    echo "[dotfiles] Installing Tailscale via official install.sh script..."
+    curl -fsSL https://tailscale.com/install.sh | sh
+  fi
+elif command -v dnf >/dev/null 2>&1; then
+  sudo dnf install -y \
+    zsh git curl wget ca-certificates gnupg2 @development-tools cmake pkgconf-pkg-config \
+    flatpak fontconfig unzip zip
+
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "[dotfiles] Installing Docker via official get.docker.com script..."
+    curl -fsSL https://get.docker.com | sudo sh
+  fi
+
+  if ! command -v tailscale >/dev/null 2>&1; then
+    echo "[dotfiles] Installing Tailscale via official install.sh script..."
+    curl -fsSL https://tailscale.com/install.sh | sh
+  fi
+elif command -v pacman >/dev/null 2>&1; then
+  sudo pacman -Syu --noconfirm --needed \
+    zsh git curl wget ca-certificates gnupg base-devel cmake pkgconf \
+    flatpak fontconfig unzip zip ffmpeg docker docker-compose tailscale ghostty
+  {{- if eq .hardware "hp-envy-x360" }}
+  sudo pacman -S --noconfirm --needed keyd
+  {{- end }}
+else
+  echo "[dotfiles] Unsupported package manager (${DISTRO_FAMILY}); install base packages manually."
+fi
+{{- end }}
+
+# 2. Install Antidote (zsh plugin manager) if missing (after git is available)
+if [ ! -d "$HOME/.antidote" ]; then
+  if command -v git >/dev/null 2>&1; then
+    echo "[dotfiles] Cloning antidote..."
+    git clone --depth=1 https://github.com/mattmc3/antidote.git "$HOME/.antidote"
+  else
+    echo "[dotfiles] git not found; skipping antidote clone."
+  fi
+fi
+
+{{- if .manage_brew }}
+# 3. Install Homebrew (Linuxbrew) if missing
+if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && ! command -v brew >/dev/null 2>&1; then
+  echo "[dotfiles] Installing Homebrew (Linuxbrew)..."
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+{{- end }}

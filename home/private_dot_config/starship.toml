@@ -1,0 +1,89 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+# Single-line prompt: default module order, no filler words ("on", "via", "took"),
+# ANSI color names so colors follow the terminal theme (Ayu).
+
+add_newline = false
+command_timeout = 500
+right_format = '$time'
+
+[line_break]
+disabled = true
+
+[character]
+success_symbol = '[❯](bold green)'
+error_symbol = '[❯](bold red)'
+
+# Only shown over SSH (or as another user)
+[username]
+format = '[$user]($style)[@](bright-black)'
+style_user = 'bold yellow'
+
+[hostname]
+format = '[$hostname]($style) '
+style = 'bold green'
+
+[directory]
+style = 'bold cyan'
+truncation_length = 3
+truncate_to_repo = true
+read_only = " \U000f033e"
+
+[git_branch]
+symbol = "\uf418 "
+format = '[$symbol$branch(:$remote_branch)]($style) '
+style = 'bold purple'
+
+[git_status]
+format = '([$all_status$ahead_behind]($style) )'
+style = 'bold red'
+ahead = '⇡${count}'
+behind = '⇣${count}'
+diverged = '⇕⇡${ahead_count}⇣${behind_count}'
+
+[cmd_duration]
+min_time = 2_000
+format = "[\U000f051f $duration]($style) "
+style = 'yellow'
+
+[time]
+disabled = false
+time_format = '%H:%M'
+format = '[$time]($style)'
+style = 'bright-black'
+
+[package]
+symbol = "\U000f03d7 "
+format = '[$symbol$version]($style) '
+
+[nodejs]
+symbol = "\ue718 "
+format = '[$symbol($version )]($style)'
+
+[bun]
+symbol = "\ue76f "
+format = '[$symbol($version )]($style)'
+
+[python]
+symbol = "\ue235 "
+format = '[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) )]($style)'
+
+[golang]
+symbol = "\ue627 "
+format = '[$symbol($version )]($style)'
+
+[rust]
+symbol = "\U000f1617 "
+format = '[$symbol($version )]($style)'
+
+[dotnet]
+symbol = "\ue77f "
+format = '[$symbol($version )(🎯 $tfm )]($style)'
+
+[lua]
+symbol = "\ue620 "
+format = '[$symbol($version )]($style)'
+
+[c]
+symbol = "\ue61e "
+format = '[$symbol($version(-$name) )]($style)'

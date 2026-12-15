@@ -1,0 +1,32 @@
+{{- if .install_system -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Enable Docker and add current user to docker group
+if command -v docker >/dev/null 2>&1; then
+  sudo systemctl enable --now docker.service 2>/dev/null || true
+  if getent group docker >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw docker; then
+    echo "[dotfiles] Adding $USER to docker group (re-login required)..."
+    sudo usermod -aG docker "$USER"
+  fi
+fi
+
+# Enable Tailscale daemon
+if systemctl list-unit-files tailscaled.service >/dev/null 2>&1; then
+  sudo systemctl enable --now tailscaled.service || true
+fi
+
+# Switch default shell to zsh
+if command -v zsh >/dev/null 2>&1; then
+  zsh_path="$(command -v zsh)"
+  current_shell="$(getent passwd "$USER" | cut -d: -f7)"
+  if [ "$current_shell" != "$zsh_path" ] && grep -qx "$zsh_path" /etc/shells; then
+    if [ -t 0 ]; then
+      echo "[dotfiles] Setting default shell to $zsh_path..."
+      chsh -s "$zsh_path" || true
+    else
+      echo "[dotfiles] Non-interactive shell; run 'chsh -s $zsh_path' manually to switch default shell."
+    fi
+  fi
+fi
+{{- end -}}

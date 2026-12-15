@@ -1,0 +1,72 @@
+[caffeine]
+cli-toggle=true
+enable-mpris=true
+indicator-position-max=3
+inhibit-apps=@as []
+screen-blank='never'
+show-indicator='only-active'
+user-enabled=true
+
+[clipboard-indicator]
+confirm-clear=false
+confirm-pinned-delete=true
+strip-text=true
+toggle-menu=['<Control>F9']
+
+[dash-to-dock]
+always-center-icons=true
+apply-custom-theme=false
+autohide=true
+background-opacity=1.0
+custom-theme-shrink=false
+dash-max-icon-size=44
+disable-overview-on-startup=false
+dock-fixed=true
+dock-position='BOTTOM'
+extend-height=true
+height-fraction=0.90000000000000002
+icon-size-fixed=true
+intellihide=true
+intellihide-mode='FOCUS_APPLICATION_WINDOWS'
+show-apps-always-in-the-edge=false
+show-apps-at-top=true
+show-mounts=false
+show-mounts-network=false
+show-mounts-only-mounted=true
+show-show-apps-button=true
+show-trash=true
+transparency-mode='FIXED'
+
+[run-or-raise]
+center-mouse-to-focused-window=true
+minimize-when-unfocused=true
+move-window-to-active-workspace=true
+
+[tiling-assistant]
+active-window-hint=1
+import-layout-examples=false
+restore-window=['<Super>Down']
+tile-left-half=['<Super>Left', '<Super>KP_4']
+tile-maximize=['<Super>Up', '<Super>KP_5']
+tile-right-half=['<Super>Right', '<Super>KP_6']
+tiling-popup-all-workspace=false
+
+[vitals]
+alphabetize=true
+battery-colors=@as []
+battery-slot=1
+fixed-widths=false
+hide-icons=false
+hide-zeros=false
+hot-sensors=['_processor_usage_', '_memory_usage_', '_temperature_processor_0_']
+icon-style=1
+menu-centered=false
+position-in-panel=0
+show-battery=false
+show-fan=false
+show-gpu=false
+show-network=true
+show-storage=false
+show-system=false
+show-voltage=false
+update-time=5

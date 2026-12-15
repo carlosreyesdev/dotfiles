@@ -1,0 +1,21 @@
+# Distro-agnostic GUI applications installed from Flathub.
+# Applied on new machines when `install_flatpaks = true` in chezmoi config.
+
+# --- Verified / Official on Flathub ---
+com.discordapp.Discord
+com.github.tchx84.Flatseal
+com.moonlight_stream.Moonlight
+com.usebruno.Bruno
+io.github.flattool.Warehouse
+it.mijorus.gearlever
+md.obsidian.Obsidian
+org.localsend.localsend_app
+org.qbittorrent.qBittorrent
+re.sonny.Junction
+
+# --- Community-maintained on Flathub ---
+com.slack.Slack
+com.spotify.Client
+com.todoist.Todoist
+io.beekeeperstudio.Studio
+us.zoom.Zoom

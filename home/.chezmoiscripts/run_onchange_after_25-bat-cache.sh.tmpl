@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Rebuild bat binary cache whenever custom themes or config change.
+# theme hash:  {{ include "private_dot_config/bat/themes/ayu-dark.tmTheme" | sha256sum }}
+# config hash: {{ include "private_dot_config/bat/config" | sha256sum }}
+
+if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+fi
+
+if command -v bat >/dev/null 2>&1; then
+  echo "[dotfiles] Rebuilding bat theme cache..."
+  bat cache --build
+fi

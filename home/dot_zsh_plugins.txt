@@ -1,0 +1,17 @@
+# zsh plugins managed by antidote. Order matters.
+
+# 1. Extra completions (only added to fpath)
+zsh-users/zsh-completions kind:fpath path:src
+
+# 2. compinit (must come before fzf-tab)
+$HOME/.config/zsh/completion.zsh
+
+# 3. fzf-powered completion menu
+Aloxaf/fzf-tab
+
+# 4. Integrations: fzf, zoxide, atuin, starship
+$HOME/.config/zsh/tools.zsh
+
+# 5. Always last: they wrap the widgets defined above
+zsh-users/zsh-autosuggestions
+zsh-users/zsh-syntax-highlighting

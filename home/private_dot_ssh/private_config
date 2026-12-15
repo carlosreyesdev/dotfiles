@@ -1,0 +1,16 @@
+# Machine/work-specific SSH hosts (untracked by git/chezmoi)
+Include ~/.ssh/config.local
+
+Host github-personal
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_github_personal
+
+Host gitlab-personal
+    HostName gitlab.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_gitlab_personal
+
+Host *
+    IdentitiesOnly yes
+    AddKeysToAgent yes
