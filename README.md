@@ -17,7 +17,7 @@ Personal Linux dotfiles and distro-agnostic machine setup managed with [chezmoi]
 Install `chezmoi` into `~/.local/bin` and apply the setup in a single command:
 
 ```sh
-sh -c "$(curl -fsLS https://get.chezmoi.io/lb)" -- init --apply carlosreyesdev
+sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply carlosreyesdev
 ```
 
 *(To push changes back from a new machine, upload the generated `~/.ssh/id_ed25519_github_personal.pub` key to GitHub and switch the repo remote to `ssh://github-personal/carlosreyesdev/dotfiles.git`.)*
