@@ -1,8 +1,8 @@
 [tools]
 node = "lts"
 go = "latest"
-java = "temurin-21"
-python = "3.13"
+java = "temurin-25"
+python = "3.14"
 
 [settings]
 idiomatic_version_file_enable_tools = ["node", "python", "go", "java"]
