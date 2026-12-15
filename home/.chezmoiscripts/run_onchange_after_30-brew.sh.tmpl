@@ -1,0 +1,25 @@
+{{- if .manage_brew -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Brewfile hash: {{ include (joinPath .chezmoi.workingTree "packages/Brewfile") | sha256sum }}
+
+# Install Homebrew (Linuxbrew) if missing
+if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && ! command -v brew >/dev/null 2>&1; then
+  echo "[dotfiles] Installing Homebrew (Linuxbrew)..."
+  if [ ! -d /home/linuxbrew ] && [ -t 0 ] && command -v sudo >/dev/null 2>&1; then
+    sudo -v
+  fi
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+
+# shellcheck disable=SC1091
+. "$HOME/.config/shell/env.sh"
+
+echo "[dotfiles] Running brew bundle..."
+brew bundle --file="{{ joinPath .chezmoi.workingTree "packages/Brewfile" }}"
+
+if command -v fc-cache >/dev/null 2>&1; then
+  fc-cache -f >/dev/null 2>&1 || true
+fi
+{{- end -}}

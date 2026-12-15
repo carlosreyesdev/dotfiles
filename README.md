@@ -4,9 +4,9 @@ Personal Linux dotfiles and distro-agnostic machine setup managed with [chezmoi]
 
 ## Layout
 
-- `home/` — Managed `$HOME` dotfiles and chezmoi lifecycle scripts (`.chezmoiroot`).
+- `home/` — Managed `$HOME` dotfiles, external repos (`.chezmoiexternal.toml`), and chezmoi lifecycle scripts (`.chezmoiroot`).
 - `packages/` — Declarative package manifests:
-  - `Brewfile` — Distro-agnostic CLI tools, runtime managers (`mise`, `uv`, `pnpm`, `chezmoi`), and Nerd Fonts (Homebrew / Linuxbrew).
+  - `Brewfile` — Distro-agnostic CLI tools, runtime managers (`mise`, `uv`, `pnpm`), and Nerd Fonts (Homebrew / Linuxbrew).
   - `flatpaks.txt` — GUI applications from Flathub (grouped into verified vs community-maintained).
   - `gnome-extensions.txt` — Portable GNOME Shell extensions (Ubuntu-bundled extensions map to vanilla equivalents on non-Ubuntu distros).
 - `hardware/hp-envy-x360/` — Hardware-specific configs (`keyd`, `nbfc`) applied **only** when DMI product name matches `HP Envy x360 2-in-1 Laptop 16-ac0xxx`.
@@ -14,25 +14,31 @@ Personal Linux dotfiles and distro-agnostic machine setup managed with [chezmoi]
 
 ## Bootstrap on a Fresh Linux Distro
 
-Because this repository is **private**, authenticate with GitHub first (either via `gh auth login` over HTTPS, or by adding a personal SSH key):
+Install `chezmoi` into `~/.local/bin` and apply the setup in a single command:
 
 ```sh
-# Option 1: Bootstrap via chezmoi over HTTPS (with gh or GitHub PAT)
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply https://github.com/carlosreyesdev/dotfiles.git
-
-# Option 2: Over SSH (once an SSH key is added to GitHub)
-chezmoi init --apply git@github.com:carlosreyesdev/dotfiles.git
+sh -c "$(curl -fsLS https://get.chezmoi.io/lb)" -- init --apply carlosreyesdev
 ```
 
-During `chezmoi init`, you will be prompted once for machine-level toggles (saved to `~/.config/chezmoi/chezmoi.toml`):
+*(To push changes back from a new machine, upload the generated `~/.ssh/id_ed25519_github_personal.pub` key to GitHub and switch the repo remote to `ssh://github-personal/carlosreyesdev/dotfiles.git`.)*
 
-- `hardware` — Auto-detected from `/sys/devices/virtual/dmi/id/product_name` (`hp-envy-x360` or `generic`).
+During `chezmoi init`, you will be prompted once for machine-level toggles (saved to `~/.config/chezmoi/chezmoi.toml`) in the same order they execute:
+
 - `install_system` — Install base system packages (`apt`/`dnf`/`pacman`), Docker and Tailscale (official install scripts on `apt`/`dnf`, native packages on `pacman`), enable `docker`/`tailscaled`, set `zsh` as default shell, and apply hardware configs.
-- `install_flatpaks` — Install GUI apps from `packages/flatpaks.txt`.
-- `apply_gnome` — Install GNOME extensions (`gext`) and load curated `dconf` settings (when GNOME is detected via `XDG_CURRENT_DESKTOP` or `gnome-shell`).
-- `manage_brew` — Apply `packages/Brewfile` and rebuild the `bat` theme cache.
-- `manage_mise` — Install runtimes (`node`, `go`, `java`, `python`), `rustup`, global `pnpm`/`go` tools, global agent skills (`find-skills`, `find-docs`), and official `acli` binary.
+- `hardware` — Auto-detected from `/sys/devices/virtual/dmi/id/product_name` (`hp-envy-x360` or `generic`).
 - `generate_ssh_keys` — Generate missing `ed25519` SSH keys (`github_personal`, `gitlab_personal`) without overwriting existing keys.
+- `manage_brew` — Install Homebrew (Linuxbrew) if missing, apply `packages/Brewfile`, and rebuild the `bat` theme cache.
+- `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global `pnpm`/`go` tools, global agent skills (`find-skills`, `find-docs`), `rustup`, and official `acli` binary.
+- `apply_gnome` — Install GNOME extensions (`gext`) and load curated `dconf` settings (when GNOME is detected via `XDG_CURRENT_DESKTOP` or `gnome-shell`).
+- `install_flatpaks` — Install GUI apps from `packages/flatpaks.txt`.
+
+## Execution Order
+
+Lifecycle scripts are grouped so interactive / `sudo` steps run first and unattended downloads run last:
+
+1. **Before dotfiles (`sudo` + interactive):** `10-system` → `15-hardware-hp-envy-x360` → `20-ssh-keys`
+2. **Apply dotfiles & externals:** `$HOME` configs (including `~/.config/shell/env.sh`) and `~/.antidote` via `.chezmoiexternal.toml`
+3. **After dotfiles (unattended, sourcing `~/.config/shell/env.sh`):** `30-brew` → `35-bat-cache` → `40-toolchains` → `50-gnome` → `60-flatpaks`
 
 ## Manual / Distro-Specific Extras
 
@@ -62,4 +68,5 @@ chezmoi diff            # Preview changes before applying
 chezmoi apply           # Apply dotfiles and run updated lifecycle scripts
 chezmoi add <file>      # Track a new dotfile
 chezmoi re-add          # Pull local edits back into the repo
+chezmoi upgrade         # Update the chezmoi binary itself
 ```

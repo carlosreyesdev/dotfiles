@@ -54,4 +54,6 @@ export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=1 --color=always --icons=always {}'"
 
 # Local secrets (untracked by git/chezmoi)
-[ -f "$HOME/.config/shell/secrets.sh" ] && . "$HOME/.config/shell/secrets.sh"
+if [ -f "$HOME/.config/shell/secrets.sh" ]; then
+  . "$HOME/.config/shell/secrets.sh"
+fi

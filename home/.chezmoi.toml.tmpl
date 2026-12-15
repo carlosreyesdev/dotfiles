@@ -10,19 +10,23 @@
 
 {{- $isGnome := or (contains "GNOME" (env "XDG_CURRENT_DESKTOP")) (ne (lookPath "gnome-shell") "") -}}
 
-{{- $hardware := promptStringOnce . "hardware" "Hardware profile (hp-envy-x360 / generic)" $detectedHardware -}}
 {{- $installSystem := promptBoolOnce . "install_system" "Install base system packages & enable services (requires sudo)" true -}}
-{{- $installFlatpaks := promptBoolOnce . "install_flatpaks" "Install Flatpak GUI apps from packages/flatpaks.txt" true -}}
+{{- $hardware := promptStringOnce . "hardware" "Hardware profile (hp-envy-x360 / generic)" $detectedHardware -}}
+{{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
+{{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
+{{- $defaultToolchains := $manageBrew -}}
+{{- if hasKey . "manage_mise" -}}
+{{-   $defaultToolchains = .manage_mise -}}
+{{- end -}}
+{{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, pnpm/go tools, acli)" $defaultToolchains -}}
 {{- $applyGnome := false -}}
 {{- if $isGnome -}}
 {{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}
 {{- end -}}
-{{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
-{{- $manageMise := promptBoolOnce . "manage_mise" "Manage language runtimes & dev toolchains (mise, rustup, pnpm/go tools, acli)" true -}}
-{{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
+{{- $installFlatpaks := promptBoolOnce . "install_flatpaks" "Install Flatpak GUI apps from packages/flatpaks.txt" true -}}
 
 sourceDir = {{ .chezmoi.workingTree | quote }}
-{{ if or $manageBrew (ne (lookPath "delta") "") }}
+{{ if ne (lookPath "delta") "" }}
 [diff]
   pager = "delta"
 {{ end }}
@@ -31,10 +35,10 @@ sourceDir = {{ .chezmoi.workingTree | quote }}
   args = ["-d", "{{ "{{ .Destination }}" }}", "{{ "{{ .Source }}" }}", "{{ "{{ .Target }}" }}"]
 
 [data]
-  hardware = {{ $hardware | quote }}
   install_system = {{ $installSystem }}
-  install_flatpaks = {{ $installFlatpaks }}
-  apply_gnome = {{ $applyGnome }}
-  manage_brew = {{ $manageBrew }}
-  manage_mise = {{ $manageMise }}
+  hardware = {{ $hardware | quote }}
   generate_ssh_keys = {{ $generateSshKeys }}
+  manage_brew = {{ $manageBrew }}
+  manage_toolchains = {{ $manageToolchains }}
+  apply_gnome = {{ $applyGnome }}
+  install_flatpaks = {{ $installFlatpaks }}

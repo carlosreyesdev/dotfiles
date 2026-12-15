@@ -1,0 +1,88 @@
+{{- $manageToolchains := false -}}
+{{- if hasKey . "manage_toolchains" -}}
+{{-   $manageToolchains = .manage_toolchains -}}
+{{- else if hasKey . "manage_mise" -}}
+{{-   $manageToolchains = .manage_mise -}}
+{{- end -}}
+{{- if $manageToolchains -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+# mise config hash: {{ include "private_dot_config/mise/config.toml" | sha256sum }}
+
+# shellcheck disable=SC1091
+. "$HOME/.config/shell/env.sh"
+
+# 1. Language runtimes via mise
+echo "[dotfiles] Installing runtimes via mise..."
+mise install --yes
+export PATH="$HOME/.local/share/mise/shims:$PATH"
+
+# 2. Global pnpm packages
+mkdir -p "$PNPM_HOME"
+missing_pnpm=()
+for pkg in pm2 serve vercel; do
+  if [ ! -x "$PNPM_HOME/bin/$pkg" ]; then
+    missing_pnpm+=("$pkg")
+  fi
+done
+if [ "${#missing_pnpm[@]}" -gt 0 ]; then
+  echo "[dotfiles] Installing global pnpm packages (${missing_pnpm[*]})..."
+  pnpm add -g "${missing_pnpm[@]}"
+fi
+
+# 3. Global agent skills (fetched fresh from upstream if missing)
+skills=(
+  "find-skills:vercel-labs/skills@find-skills"
+  "find-docs:upstash/context7@find-docs"
+)
+for entry in "${skills[@]}"; do
+  skill_name="${entry%%:*}"
+  skill_pkg="${entry#*:}"
+  if [ ! -d "$HOME/.agents/skills/${skill_name}" ]; then
+    echo "[dotfiles] Installing agent skill: ${skill_name}..."
+    pnx skills add "${skill_pkg}" -g -y
+  fi
+done
+
+# 4. Global Go developer tools
+for pkg in \
+  github.com/go-delve/delve/cmd/dlv@latest \
+  golang.org/x/tools/gopls@latest \
+  github.com/mattn/goreman@latest; do
+  bin_name="$(basename "${pkg%@*}")"
+  if [ ! -x "$HOME/go/bin/$bin_name" ]; then
+    echo "[dotfiles] Installing Go tool: $bin_name..."
+    mise exec -- go install "$pkg"
+  fi
+done
+
+# 5. Rust toolchain (rustup)
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "[dotfiles] Installing rustup (stable toolchain)..."
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+elif ! rustup show active-toolchain >/dev/null 2>&1; then
+  echo "[dotfiles] Initializing rustup stable toolchain..."
+  rustup default stable
+fi
+
+# 6. Official Atlassian CLI (acli) binary
+if ! command -v acli >/dev/null 2>&1; then
+  arch="$(uname -m)"
+  case "$arch" in
+    x86_64)  acli_arch="amd64" ;;
+    aarch64) acli_arch="arm64" ;;
+    *)       acli_arch="" ;;
+  esac
+  if [ -n "$acli_arch" ]; then
+    echo "[dotfiles] Installing official acli binary (${acli_arch}) to ~/.local/bin/acli..."
+    mkdir -p "$HOME/.local/bin"
+    tmp_acli="$(mktemp "$HOME/.local/bin/.acli.XXXXXX")"
+    trap 'rm -f "$tmp_acli"' EXIT
+    curl -fsSL "https://acli.atlassian.com/linux/latest/acli_linux_${acli_arch}/acli" -o "$tmp_acli"
+    chmod +x "$tmp_acli"
+    mv "$tmp_acli" "$HOME/.local/bin/acli"
+    trap - EXIT
+  fi
+fi
+{{- end -}}

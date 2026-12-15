@@ -1,8 +1,4 @@
-{{- $batBin := lookPath "bat" -}}
-{{- if and (eq $batBin "") (stat "/home/linuxbrew/.linuxbrew/bin/bat") -}}
-{{-   $batBin = "/home/linuxbrew/.linuxbrew/bin/bat" -}}
-{{- end -}}
-{{- if ne $batBin "" -}}
+{{- if .manage_brew -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -10,9 +6,8 @@ set -euo pipefail
 # theme hash:  {{ include "private_dot_config/bat/themes/ayu-dark.tmTheme" | sha256sum }}
 # config hash: {{ include "private_dot_config/bat/config" | sha256sum }}
 
-if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
-  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-fi
+# shellcheck disable=SC1091
+. "$HOME/.config/shell/env.sh"
 
 echo "[dotfiles] Rebuilding bat theme cache..."
 bat cache --build

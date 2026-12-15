@@ -1,4 +1,4 @@
-{{- if and .install_flatpaks (ne (lookPath "flatpak") "") -}}
+{{- if .install_flatpaks -}}
 #!/usr/bin/env bash
 set -euo pipefail
 

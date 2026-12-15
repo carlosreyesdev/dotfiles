@@ -1,8 +1,8 @@
+{{- if .install_system -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
-{{- if .install_system }}
-# 1. Install minimal base system packages per distro family
+# 1. Install base system packages, Docker, and Tailscale per distro family
 if [ -r /etc/os-release ]; then
   # shellcheck disable=SC1091
   . /etc/os-release
@@ -50,29 +50,32 @@ elif command -v pacman >/dev/null 2>&1; then
 else
   echo "[dotfiles] Unsupported package manager (${DISTRO_FAMILY}); install base packages manually."
 fi
-{{- end }}
 
-# 2. Install Antidote (zsh plugin manager) if missing (after git is available)
-if [ ! -d "$HOME/.antidote" ]; then
-  if command -v git >/dev/null 2>&1; then
-    echo "[dotfiles] Cloning antidote..."
-    git clone --depth=1 https://github.com/mattmc3/antidote.git "$HOME/.antidote"
-  else
-    echo "[dotfiles] git not found; skipping antidote clone."
+# 2. Enable system services and configure default shell (while sudo is still warm)
+CURRENT_USER="${USER:-$(id -un)}"
+
+if command -v docker >/dev/null 2>&1; then
+  sudo systemctl enable --now docker.service 2>/dev/null || true
+  if getent group docker >/dev/null 2>&1 && ! id -nG "$CURRENT_USER" | grep -qw docker; then
+    echo "[dotfiles] Adding $CURRENT_USER to docker group (re-login required)..."
+    sudo usermod -aG docker "$CURRENT_USER"
   fi
 fi
 
-{{- if .manage_brew }}
-# 3. Install Homebrew (Linuxbrew) if missing
-if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && ! command -v brew >/dev/null 2>&1; then
-  if ! command -v curl >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
-    echo "[dotfiles] curl and git are required to install Homebrew; skipping."
-  else
-    echo "[dotfiles] Installing Homebrew (Linuxbrew)..."
-    if [ ! -d /home/linuxbrew ] && [ -t 0 ] && command -v sudo >/dev/null 2>&1; then
-      sudo -v
+if systemctl list-unit-files tailscaled.service >/dev/null 2>&1; then
+  sudo systemctl enable --now tailscaled.service || true
+fi
+
+if command -v zsh >/dev/null 2>&1; then
+  zsh_path="$(command -v zsh)"
+  current_shell="$(getent passwd "$CURRENT_USER" | cut -d: -f7)"
+  if [ "$current_shell" != "$zsh_path" ] && grep -qx "$zsh_path" /etc/shells; then
+    if [ -t 0 ]; then
+      echo "[dotfiles] Setting default shell to $zsh_path..."
+      chsh -s "$zsh_path" || true
+    else
+      echo "[dotfiles] Non-interactive shell; run 'chsh -s $zsh_path' manually to switch default shell."
     fi
-    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   fi
 fi
-{{- end }}
+{{- end -}}
