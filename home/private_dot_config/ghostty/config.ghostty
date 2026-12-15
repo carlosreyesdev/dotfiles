@@ -7,7 +7,7 @@ adjust-box-thickness = 1
 window-padding-x = 15
 window-padding-y = 15
 
-shell-integration = zsh
+shell-integration = detect
 
 # Splits and tabs (Ghostty defaults, plus a couple of tweaks)
 #   Ctrl+Shift+T            new tab

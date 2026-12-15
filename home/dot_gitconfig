@@ -38,6 +38,9 @@
 [includeIf "gitdir:~/repos/other/"]
     path = ~/.config/git/personal.gitconfig
 
+[includeIf "gitdir:~/.local/share/chezmoi/"]
+    path = ~/.config/git/personal.gitconfig
+
 # Machine/work-specific overrides (untracked by git/chezmoi)
 [include]
     path = ~/.config/git/local.gitconfig

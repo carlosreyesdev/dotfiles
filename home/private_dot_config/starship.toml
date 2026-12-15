@@ -72,6 +72,10 @@ format = '[${symbol}${pyenv_prefix}(${version} )(\($virtualenv\) )]($style)'
 symbol = "\ue627 "
 format = '[$symbol($version )]($style)'
 
+[java]
+symbol = "\ue738 "
+format = '[$symbol($version )]($style)'
+
 [rust]
 symbol = "\U000f1617 "
 format = '[$symbol($version )]($style)'

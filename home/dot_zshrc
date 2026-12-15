@@ -45,13 +45,21 @@ ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 # List in ~/.zsh_plugins.txt. The static file is regenerated only when the list changes.
 zsh_plugins="$HOME/.zsh_plugins"
 if [[ ! ${zsh_plugins}.zsh -nt ${zsh_plugins}.txt && -r "$HOME/.antidote/antidote.zsh" ]]; then
+  zsh_plugins_tmp="${zsh_plugins}.zsh.tmp.$$"
   (
     source "$HOME/.antidote/antidote.zsh" &&
-      antidote bundle <"${zsh_plugins}.txt" >"${zsh_plugins}.zsh.tmp" &&
-      mv "${zsh_plugins}.zsh.tmp" "${zsh_plugins}.zsh"
-  ) || rm -f "${zsh_plugins}.zsh.tmp"
+      antidote bundle <"${zsh_plugins}.txt" >"$zsh_plugins_tmp" &&
+      mv "$zsh_plugins_tmp" "${zsh_plugins}.zsh"
+  ) || rm -f "$zsh_plugins_tmp"
+  unset zsh_plugins_tmp
 fi
-[[ -r "${zsh_plugins}.zsh" ]] && source "${zsh_plugins}.zsh"
+if [[ -r "${zsh_plugins}.zsh" ]]; then
+  source "${zsh_plugins}.zsh"
+else
+  # Fallback if antidote is not installed yet: keep completions and tools working
+  [[ -r "$HOME/.config/zsh/completion.zsh" ]] && source "$HOME/.config/zsh/completion.zsh"
+  [[ -r "$HOME/.config/zsh/tools.zsh" ]] && source "$HOME/.config/zsh/tools.zsh"
+fi
 unset zsh_plugins
 
 # --- Aliases ------------------------------------------------------------------

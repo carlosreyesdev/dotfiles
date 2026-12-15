@@ -10,14 +10,6 @@ _path_prepend() {
   esac
 }
 
-_path_append() {
-  [ -d "$1" ] || return 0
-  case ":$PATH:" in
-  *":$1:"*) ;;
-  *) PATH="$PATH:$1" ;;
-  esac
-}
-
 # Homebrew (equivalent to `brew shellenv`, without duplicating PATH)
 if [ -d "/home/linuxbrew/.linuxbrew" ]; then
   export HOMEBREW_PREFIX="/home/linuxbrew/.linuxbrew"
@@ -33,19 +25,19 @@ fi
 export PNPM_HOME="$HOME/.local/share/pnpm"
 
 # Priority order: the last prepended entry ends up first
-_path_prepend "$HOME/.local/bin"
+_path_prepend "$HOME/go/bin"
 _path_prepend "$HOME/.cargo/bin"
 if [ -n "${HOMEBREW_PREFIX:-}" ]; then
   _path_prepend "$HOMEBREW_PREFIX/sbin"
   _path_prepend "$HOMEBREW_PREFIX/bin"
 fi
 _path_prepend "$PNPM_HOME/bin"
+_path_prepend "$HOME/.local/share/mise/shims"
+_path_prepend "$HOME/.local/bin"
 _path_prepend "$HOME/.opencode/bin"
 
-_path_append "$HOME/go/bin"
-
 export PATH
-unset -f _path_prepend _path_append
+unset -f _path_prepend
 
 export EDITOR="nvim"
 export VISUAL="nvim"
