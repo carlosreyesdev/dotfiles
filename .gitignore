@@ -2,8 +2,3 @@
 *.bak
 *.swp
 *~
-secrets.sh
-service.json
-config.local
-local.gitconfig
-id_ed25519*
