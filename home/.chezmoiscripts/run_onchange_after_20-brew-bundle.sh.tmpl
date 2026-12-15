@@ -1,4 +1,8 @@
-{{- if .manage_brew -}}
+{{- $brewBin := lookPath "brew" -}}
+{{- if and (eq $brewBin "") (stat "/home/linuxbrew/.linuxbrew/bin/brew") -}}
+{{-   $brewBin = "/home/linuxbrew/.linuxbrew/bin/brew" -}}
+{{- end -}}
+{{- if and .manage_brew (ne $brewBin "") -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -8,19 +12,10 @@ if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
-if ! command -v brew >/dev/null 2>&1; then
-  echo "[dotfiles] brew not found; skipping Brewfile."
-  exit 0
-fi
-
 echo "[dotfiles] Running brew bundle..."
 brew bundle --file="{{ joinPath .chezmoi.workingTree "packages/Brewfile" }}"
 
 if command -v fc-cache >/dev/null 2>&1; then
   fc-cache -f >/dev/null 2>&1 || true
-fi
-
-if command -v bat >/dev/null 2>&1; then
-  bat cache --build >/dev/null 2>&1 || true
 fi
 {{- end -}}

@@ -19,8 +19,16 @@ fi
 # Global pnpm packages
 if command -v pnpm >/dev/null 2>&1; then
   mkdir -p "$PNPM_HOME"
-  echo "[dotfiles] Ensuring global pnpm packages (pm2, serve, vercel)..."
-  pnpm add -g pm2 serve vercel
+  missing_pnpm=()
+  for pkg in pm2 serve vercel; do
+    if [ ! -x "$PNPM_HOME/bin/$pkg" ]; then
+      missing_pnpm+=("$pkg")
+    fi
+  done
+  if [ "${#missing_pnpm[@]}" -gt 0 ]; then
+    echo "[dotfiles] Installing global pnpm packages (${missing_pnpm[*]})..."
+    pnpm add -g "${missing_pnpm[@]}"
+  fi
 fi
 
 # Global agent skills (fetched fresh from upstream if missing)

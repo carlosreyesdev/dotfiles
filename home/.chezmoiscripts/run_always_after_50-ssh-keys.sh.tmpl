@@ -24,7 +24,7 @@ for entry in "${keys[@]}"; do
       continue
     fi
     echo "[dotfiles] Generating ed25519 SSH key (bcrypt 100 rounds): $ed_key"
-    ssh-keygen -t ed25519 -a 100 -C "${comment}@$(hostname)" -f "$ed_key"
+    ssh-keygen -t ed25519 -a 100 -C "${comment}@{{ .chezmoi.hostname }}" -f "$ed_key"
     generated+=("${ed_key}.pub")
   fi
 done

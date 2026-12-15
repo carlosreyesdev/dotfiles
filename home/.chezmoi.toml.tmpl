@@ -18,21 +18,20 @@
 {{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}
 {{- end -}}
 {{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
-{{- $manageMise := promptBoolOnce . "manage_mise" "Manage language runtimes with mise" true -}}
+{{- $manageMise := promptBoolOnce . "manage_mise" "Manage language runtimes & dev toolchains (mise, rustup, pnpm/go tools, acli)" true -}}
 {{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
 
 sourceDir = {{ .chezmoi.workingTree | quote }}
-
+{{ if or $manageBrew (ne (lookPath "delta") "") }}
 [diff]
   pager = "delta"
-
+{{ end }}
 [merge]
   command = "nvim"
   args = ["-d", "{{ "{{ .Destination }}" }}", "{{ "{{ .Source }}" }}", "{{ "{{ .Target }}" }}"]
 
 [data]
   hardware = {{ $hardware | quote }}
-  is_gnome = {{ $isGnome }}
   install_system = {{ $installSystem }}
   install_flatpaks = {{ $installFlatpaks }}
   apply_gnome = {{ $applyGnome }}

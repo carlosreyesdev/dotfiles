@@ -1,25 +1,22 @@
-{{- if .install_flatpaks -}}
+{{- if and .install_flatpaks (ne (lookPath "flatpak") "") -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
 # flatpaks.txt hash: {{ include (joinPath .chezmoi.workingTree "packages/flatpaks.txt") | sha256sum }}
 
-if ! command -v flatpak >/dev/null 2>&1; then
-  echo "[dotfiles] flatpak not found; skipping GUI apps."
-  exit 0
-fi
-
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 apps=()
-while IFS= read -r line; do
+while IFS= read -r line || [ -n "$line" ]; do
   line="${line%%#*}"
-  line="${line// /}"
+  line="${line//[[:space:]]/}"
   [ -n "$line" ] && apps+=("$line")
 done < "{{ joinPath .chezmoi.workingTree "packages/flatpaks.txt" }}"
 
 if [ "${#apps[@]}" -gt 0 ]; then
   echo "[dotfiles] Installing ${#apps[@]} Flatpak apps from Flathub..."
-  flatpak install --user -y --noninteractive flathub "${apps[@]}"
+  for app in "${apps[@]}"; do
+    flatpak install --user -y --noninteractive flathub "$app" || echo "[dotfiles] Warning: failed to install Flatpak '$app'."
+  done
 fi
 {{- end -}}

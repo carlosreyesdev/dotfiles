@@ -1,3 +1,8 @@
+{{- $batBin := lookPath "bat" -}}
+{{- if and (eq $batBin "") (stat "/home/linuxbrew/.linuxbrew/bin/bat") -}}
+{{-   $batBin = "/home/linuxbrew/.linuxbrew/bin/bat" -}}
+{{- end -}}
+{{- if ne $batBin "" -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -9,7 +14,6 @@ if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
-if command -v bat >/dev/null 2>&1; then
-  echo "[dotfiles] Rebuilding bat theme cache..."
-  bat cache --build
-fi
+echo "[dotfiles] Rebuilding bat theme cache..."
+bat cache --build
+{{- end -}}

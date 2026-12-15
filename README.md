@@ -20,8 +20,8 @@ Because this repository is **private**, authenticate with GitHub first (either v
 # Option 1: Bootstrap via chezmoi over HTTPS (with gh or GitHub PAT)
 sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply https://github.com/carlosreyesdev/dotfiles.git
 
-# Option 2: Once SSH key is added to GitHub (`github-personal`)
-chezmoi init --apply ssh://github-personal/carlosreyesdev/dotfiles.git
+# Option 2: Over SSH (once an SSH key is added to GitHub)
+chezmoi init --apply git@github.com:carlosreyesdev/dotfiles.git
 ```
 
 During `chezmoi init`, you will be prompted once for machine-level toggles (saved to `~/.config/chezmoi/chezmoi.toml`):

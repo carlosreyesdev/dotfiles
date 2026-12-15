@@ -1,8 +1,12 @@
-{{- if and .install_system (eq .hardware "hp-envy-x360") -}}
+{{- $keydBin := lookPath "keyd" -}}
+{{- $nbfcBin := lookPath "nbfc" -}}
+{{- if and .install_system (eq .hardware "hp-envy-x360") (or (ne $keydBin "") (ne $nbfcBin "")) -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
 # Hardware-specific setup for HP Envy x360 16-ac0xxx ONLY.
+# keyd bin:  {{ $keydBin }}
+# nbfc bin:  {{ $nbfcBin }}
 # keyd hash: {{ include (joinPath .chezmoi.workingTree "hardware/hp-envy-x360/keyd/default.conf") | sha256sum }}
 # nbfc hash: {{ include (joinPath .chezmoi.workingTree "hardware/hp-envy-x360/nbfc/nbfc.json") | sha256sum }}
 

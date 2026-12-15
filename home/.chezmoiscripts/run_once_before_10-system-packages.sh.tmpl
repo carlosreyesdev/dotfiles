@@ -65,7 +65,14 @@ fi
 {{- if .manage_brew }}
 # 3. Install Homebrew (Linuxbrew) if missing
 if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && ! command -v brew >/dev/null 2>&1; then
-  echo "[dotfiles] Installing Homebrew (Linuxbrew)..."
-  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  if ! command -v curl >/dev/null 2>&1 || ! command -v git >/dev/null 2>&1; then
+    echo "[dotfiles] curl and git are required to install Homebrew; skipping."
+  else
+    echo "[dotfiles] Installing Homebrew (Linuxbrew)..."
+    if [ ! -d /home/linuxbrew ] && [ -t 0 ] && command -v sudo >/dev/null 2>&1; then
+      sudo -v
+    fi
+    NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  fi
 fi
 {{- end }}
