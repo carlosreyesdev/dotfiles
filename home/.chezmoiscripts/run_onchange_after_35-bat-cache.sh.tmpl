@@ -7,8 +7,10 @@ set -euo pipefail
 # config hash: {{ include "private_dot_config/bat/config" | sha256sum }}
 
 # shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+# shellcheck disable=SC1091
 . "$HOME/.config/shell/env.sh"
 
-echo "[dotfiles] Rebuilding bat theme cache..."
+ui_section "bat Theme Cache"
 bat cache --build
 {{- end -}}

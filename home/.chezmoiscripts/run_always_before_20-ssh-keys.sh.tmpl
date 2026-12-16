@@ -4,6 +4,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+
+ui_section "SSH Keys"
+
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
 
@@ -20,25 +25,21 @@ for entry in "${keys[@]}"; do
 
   if [ ! -f "$ed_key" ]; then
     if [ ! -t 0 ]; then
-      echo "[dotfiles] Skipping SSH key generation for $ed_key (non-interactive shell; run 'chezmoi apply' in a terminal to set a passphrase)."
+      ui_warn "Skipping SSH key generation for $ed_key (non-interactive shell; run 'chezmoi apply' in a terminal to set a passphrase)."
       continue
     fi
-    echo "[dotfiles] Generating ed25519 SSH key (bcrypt 100 rounds): $ed_key"
+    ui_step "Generate ed25519 SSH key (${name})"
     ssh-keygen -t ed25519 -a 100 -C "${comment}@{{ .chezmoi.hostname }}" -f "$ed_key"
     generated+=("${ed_key}.pub")
   fi
 done
 
 if [ "${#generated[@]}" -gt 0 ]; then
-  echo ""
-  echo "============================================================"
-  echo "[dotfiles] New SSH public keys generated — add them to GitHub/GitLab:"
-  echo "============================================================"
+  ui_step "New SSH public keys generated — add them to GitHub/GitLab"
   for pub in "${generated[@]}"; do
     echo ""
     echo "--- $(basename "$pub") ---"
     cat "$pub"
   done
-  echo "============================================================"
 fi
 {{- end -}}

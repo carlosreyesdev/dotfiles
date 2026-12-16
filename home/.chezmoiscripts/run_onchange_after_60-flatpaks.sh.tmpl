@@ -4,6 +4,17 @@ set -euo pipefail
 
 # flatpaks.txt hash: {{ include (joinPath .chezmoi.workingTree "packages/flatpaks.txt") | sha256sum }}
 
+# shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+
+ui_section "Flatpak Apps"
+
+if ! command -v flatpak >/dev/null 2>&1; then
+  ui_warn "flatpak is not installed; skipping Flatpak apps."
+  exit 0
+fi
+
+ui_step "Configure Flathub remote (--user)"
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 apps=()
@@ -14,9 +25,9 @@ while IFS= read -r line || [ -n "$line" ]; do
 done < "{{ joinPath .chezmoi.workingTree "packages/flatpaks.txt" }}"
 
 if [ "${#apps[@]}" -gt 0 ]; then
-  echo "[dotfiles] Installing ${#apps[@]} Flatpak apps from Flathub..."
+  ui_step "Install ${#apps[@]} Flatpak apps from Flathub"
   for app in "${apps[@]}"; do
-    flatpak install --user -y --noninteractive flathub "$app" || echo "[dotfiles] Warning: failed to install Flatpak '$app'."
+    flatpak install --user -y --noninteractive flathub "$app" || ui_warn "Failed to install Flatpak '$app'."
   done
 fi
 {{- end -}}

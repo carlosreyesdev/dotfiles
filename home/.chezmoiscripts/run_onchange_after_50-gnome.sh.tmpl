@@ -10,46 +10,61 @@ set -euo pipefail
 # ext-dconf hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/extensions.dconf") | sha256sum }}
 
 # shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+# shellcheck disable=SC1091
 . "$HOME/.config/shell/env.sh"
+
+ui_section "GNOME Desktop"
 
 # 1. Install gnome-extensions-cli (gext) via uv if missing
 if ! command -v gext >/dev/null 2>&1; then
-  echo "[dotfiles:gnome] Installing gnome-extensions-cli via uv..."
-  uv tool install gnome-extensions-cli
-  export PATH="$HOME/.local/bin:$PATH"
+  if command -v uv >/dev/null 2>&1; then
+    ui_step "Install gnome-extensions-cli (gext)"
+    uv tool install gnome-extensions-cli
+    export PATH="$HOME/.local/bin:$PATH"
+  else
+    ui_warn "uv is not installed; skipping GNOME extensions."
+  fi
 fi
 
 # 2. Install & enable GNOME Shell extensions
-ext_list=()
-while IFS= read -r line || [ -n "$line" ]; do
-  line="${line%%#*}"
-  line="${line//[[:space:]]/}"
-  [ -n "$line" ] && ext_list+=("$line")
-done < "{{ joinPath .chezmoi.workingTree "packages/gnome-extensions.txt" }}"
+if command -v gext >/dev/null 2>&1; then
+  ext_list=()
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%%#*}"
+    line="${line//[[:space:]]/}"
+    [ -n "$line" ] && ext_list+=("$line")
+  done < "{{ joinPath .chezmoi.workingTree "packages/gnome-extensions.txt" }}"
 
-# On non-Ubuntu GNOME distros, install vanilla equivalents of Ubuntu's bundled extensions
-if [ -r /etc/os-release ]; then
-  # shellcheck disable=SC1091
-  . /etc/os-release
-fi
-if [ "${ID:-}" != "ubuntu" ]; then
-  ext_list+=(
-    "dash-to-dock@micxgx.gmail.com"
-    "appindicatorsupport@rgcjonas.gmail.com"
-    "tiling-assistant@leleat-on-github"
-  )
-fi
+  # On non-Ubuntu GNOME distros, install vanilla equivalents of Ubuntu's bundled extensions
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+  fi
+  if [ "${ID:-}" != "ubuntu" ]; then
+    ext_list+=(
+      "dash-to-dock@micxgx.gmail.com"
+      "appindicatorsupport@rgcjonas.gmail.com"
+      "tiling-assistant@leleat-on-github"
+    )
+  fi
 
-for uuid in "${ext_list[@]}"; do
-  echo "[dotfiles:gnome] Installing extension: $uuid"
-  gext install "$uuid" || true
-  gext enable "$uuid" || true
-done
+  ui_step "Install & enable GNOME Shell extensions"
+  for uuid in "${ext_list[@]}"; do
+    echo "-> $uuid"
+    gext install "$uuid" || true
+    gext enable "$uuid" || true
+  done
+fi
 
 # 3. Load curated dconf subtrees
-DCONF_DIR="{{ joinPath .chezmoi.workingTree "desktop/gnome/dconf" }}"
-echo "[dotfiles:gnome] Applying curated dconf settings..."
-dconf load /org/gnome/desktop/interface/ < "$DCONF_DIR/interface.dconf"
-dconf load /org/gnome/desktop/wm/keybindings/ < "$DCONF_DIR/wm-keybindings.dconf"
-dconf load /org/gnome/shell/extensions/ < "$DCONF_DIR/extensions.dconf"
+if command -v dconf >/dev/null 2>&1; then
+  DCONF_DIR="{{ joinPath .chezmoi.workingTree "desktop/gnome/dconf" }}"
+  ui_step "Apply curated GNOME dconf settings"
+  dconf load /org/gnome/desktop/interface/ < "$DCONF_DIR/interface.dconf"
+  dconf load /org/gnome/desktop/wm/keybindings/ < "$DCONF_DIR/wm-keybindings.dconf"
+  dconf load /org/gnome/shell/extensions/ < "$DCONF_DIR/extensions.dconf"
+else
+  ui_warn "dconf is not installed; skipping dconf settings."
+fi
 {{- end -}}

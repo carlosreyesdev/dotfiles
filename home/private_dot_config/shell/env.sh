@@ -3,11 +3,15 @@
 # multiple times doesn't duplicate PATH entries.
 
 _path_prepend() {
-  [ -d "$1" ] || return 0
   case ":$PATH:" in
   *":$1:"*) ;;
   *) PATH="$1:$PATH" ;;
   esac
+}
+
+_path_prepend_if_dir() {
+  [ -d "$1" ] || return 0
+  _path_prepend "$1"
 }
 
 # Homebrew (equivalent to `brew shellenv`, without duplicating PATH)
@@ -25,19 +29,20 @@ fi
 export PNPM_HOME="$HOME/.local/share/pnpm"
 
 # Priority order: the last prepended entry ends up first
-_path_prepend "$HOME/go/bin"
-_path_prepend "$HOME/.cargo/bin"
+_path_prepend_if_dir "$HOME/go/bin"
+_path_prepend_if_dir "$HOME/.cargo/bin"
 if [ -n "${HOMEBREW_PREFIX:-}" ]; then
-  _path_prepend "$HOMEBREW_PREFIX/sbin"
-  _path_prepend "$HOMEBREW_PREFIX/bin"
+  _path_prepend_if_dir "$HOMEBREW_PREFIX/sbin"
+  _path_prepend_if_dir "$HOMEBREW_PREFIX/bin"
 fi
+# Always include $PNPM_HOME/bin even before it exists so `pnpm add -g` succeeds on fresh setups
 _path_prepend "$PNPM_HOME/bin"
-_path_prepend "$HOME/.local/share/mise/shims"
-_path_prepend "$HOME/.local/bin"
-_path_prepend "$HOME/.opencode/bin"
+_path_prepend_if_dir "$HOME/.local/share/mise/shims"
+_path_prepend_if_dir "$HOME/.local/bin"
+_path_prepend_if_dir "$HOME/.opencode/bin"
 
 export PATH
-unset -f _path_prepend
+unset -f _path_prepend _path_prepend_if_dir
 
 export EDITOR="nvim"
 export VISUAL="nvim"

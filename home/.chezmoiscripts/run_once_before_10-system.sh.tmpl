@@ -2,6 +2,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+
+ui_section "System Packages & Services"
+
 # 1. Install base system packages, Docker, and Tailscale per distro family
 if [ -r /etc/os-release ]; then
   # shellcheck disable=SC1091
@@ -9,55 +14,59 @@ if [ -r /etc/os-release ]; then
 fi
 
 DISTRO_FAMILY="${ID_LIKE:-${ID:-unknown}}"
-echo "[dotfiles] Detecting package manager (ID=${ID:-unknown}, ID_LIKE=${ID_LIKE:-none})..."
 
 if command -v apt-get >/dev/null 2>&1; then
+  ui_step "Install base system packages (apt)"
   sudo apt-get update
-  sudo apt-get install -y \
-    zsh git curl wget ca-certificates gnupg build-essential cmake pkg-config \
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    zsh git curl wget ca-certificates gnupg openssh-client build-essential cmake pkg-config \
     flatpak fontconfig unzip zip ffmpeg
 
   if ! command -v docker >/dev/null 2>&1; then
-    echo "[dotfiles] Installing Docker via official get.docker.com script..."
+    ui_step "Install Docker (get.docker.com)"
     curl -fsSL https://get.docker.com | sudo sh
   fi
 
   if ! command -v tailscale >/dev/null 2>&1; then
-    echo "[dotfiles] Installing Tailscale via official install.sh script..."
+    ui_step "Install Tailscale (tailscale.com)"
     curl -fsSL https://tailscale.com/install.sh | sh
   fi
 elif command -v dnf >/dev/null 2>&1; then
+  ui_step "Install base system packages (dnf)"
   sudo dnf install -y \
-    zsh git curl wget ca-certificates gnupg2 @development-tools cmake pkgconf-pkg-config \
+    zsh git curl wget ca-certificates gnupg2 openssh-clients @development-tools cmake pkgconf-pkg-config \
     flatpak fontconfig unzip zip
 
   if ! command -v docker >/dev/null 2>&1; then
-    echo "[dotfiles] Installing Docker via official get.docker.com script..."
+    ui_step "Install Docker (get.docker.com)"
     curl -fsSL https://get.docker.com | sudo sh
   fi
 
   if ! command -v tailscale >/dev/null 2>&1; then
-    echo "[dotfiles] Installing Tailscale via official install.sh script..."
+    ui_step "Install Tailscale (tailscale.com)"
     curl -fsSL https://tailscale.com/install.sh | sh
   fi
 elif command -v pacman >/dev/null 2>&1; then
+  ui_step "Install base system packages (pacman)"
   sudo pacman -Syu --noconfirm --needed \
-    zsh git curl wget ca-certificates gnupg base-devel cmake pkgconf \
+    zsh git curl wget ca-certificates gnupg openssh base-devel cmake pkgconf \
     flatpak fontconfig unzip zip ffmpeg docker docker-compose tailscale ghostty
   {{- if eq .hardware "hp-envy-x360" }}
   sudo pacman -S --noconfirm --needed keyd
   {{- end }}
 else
-  echo "[dotfiles] Unsupported package manager (${DISTRO_FAMILY}); install base packages manually."
+  ui_warn "Unsupported package manager (${DISTRO_FAMILY}); install base packages manually."
 fi
 
 # 2. Enable system services and configure default shell (while sudo is still warm)
 CURRENT_USER="${USER:-$(id -un)}"
 
+ui_step "Configure system services and default shell"
+
 if command -v docker >/dev/null 2>&1; then
   sudo systemctl enable --now docker.service 2>/dev/null || true
   if getent group docker >/dev/null 2>&1 && ! id -nG "$CURRENT_USER" | grep -qw docker; then
-    echo "[dotfiles] Adding $CURRENT_USER to docker group (re-login required)..."
+    echo "Adding $CURRENT_USER to docker group (re-login required)..."
     sudo usermod -aG docker "$CURRENT_USER"
   fi
 fi
@@ -70,12 +79,8 @@ if command -v zsh >/dev/null 2>&1; then
   zsh_path="$(command -v zsh)"
   current_shell="$(getent passwd "$CURRENT_USER" | cut -d: -f7)"
   if [ "$current_shell" != "$zsh_path" ] && grep -qx "$zsh_path" /etc/shells; then
-    if [ -t 0 ]; then
-      echo "[dotfiles] Setting default shell to $zsh_path..."
-      chsh -s "$zsh_path" || true
-    else
-      echo "[dotfiles] Non-interactive shell; run 'chsh -s $zsh_path' manually to switch default shell."
-    fi
+    echo "Setting default shell to $zsh_path..."
+    sudo usermod -s "$zsh_path" "$CURRENT_USER" || sudo chsh -s "$zsh_path" "$CURRENT_USER" || true
   fi
 fi
 {{- end -}}

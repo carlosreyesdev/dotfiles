@@ -18,7 +18,7 @@
 {{- if hasKey . "manage_mise" -}}
 {{-   $defaultToolchains = .manage_mise -}}
 {{- end -}}
-{{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, pnpm/go tools, acli)" $defaultToolchains -}}
+{{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, pnpm tools, acli)" $defaultToolchains -}}
 {{- $applyGnome := false -}}
 {{- if $isGnome -}}
 {{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}
@@ -26,7 +26,7 @@
 {{- $installFlatpaks := promptBoolOnce . "install_flatpaks" "Install Flatpak GUI apps from packages/flatpaks.txt" true -}}
 
 sourceDir = {{ .chezmoi.workingTree | quote }}
-{{ if ne (lookPath "delta") "" }}
+{{ if or $manageBrew (ne (lookPath "delta") "") }}
 [diff]
   pager = "delta"
 {{ end }}

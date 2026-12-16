@@ -1,0 +1,50 @@
+name: E2E Bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      distro:
+        description: Target distro to test
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - ubuntu
+          - debian
+          - fedora
+          - arch
+
+permissions:
+  contents: read
+
+jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      distros: ${{ steps.set.outputs.distros }}
+    steps:
+      - id: set
+        env:
+          DISTRO: ${{ inputs.distro }}
+        run: |
+          if [ "$DISTRO" = "all" ]; then
+            echo 'distros=["ubuntu","debian","fedora","arch"]' >> "$GITHUB_OUTPUT"
+          else
+            echo "distros=[\"$DISTRO\"]" >> "$GITHUB_OUTPUT"
+          fi
+
+  e2e:
+    needs: select
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJson(needs.select.outputs.distros) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run E2E bootstrap on ${{ matrix.distro }}
+        run: ./tests/e2e.sh "${{ matrix.distro }}" --ci

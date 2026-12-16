@@ -1,6 +1,6 @@
 {{- $keydBin := lookPath "keyd" -}}
 {{- $nbfcBin := lookPath "nbfc" -}}
-{{- if and .install_system (eq .hardware "hp-envy-x360") (or (ne $keydBin "") (ne $nbfcBin "")) -}}
+{{- if and .install_system (eq .hardware "hp-envy-x360") -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -12,8 +12,17 @@ set -euo pipefail
 
 HW_DIR="{{ joinPath .chezmoi.workingTree "hardware/hp-envy-x360" }}"
 
+if ! command -v keyd >/dev/null 2>&1 && ! command -v nbfc >/dev/null 2>&1; then
+  exit 0
+fi
+
+# shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+
+ui_section "Hardware · HP Envy x360"
+
 if command -v keyd >/dev/null 2>&1; then
-  echo "[dotfiles:hp-envy-x360] Installing /etc/keyd/default.conf..."
+  ui_step "Configure keyd (/etc/keyd/default.conf)"
   sudo install -d -m 755 /etc/keyd
   sudo install -m 644 "$HW_DIR/keyd/default.conf" /etc/keyd/default.conf
   sudo systemctl enable --now keyd.service
@@ -21,7 +30,7 @@ if command -v keyd >/dev/null 2>&1; then
 fi
 
 if command -v nbfc >/dev/null 2>&1; then
-  echo "[dotfiles:hp-envy-x360] Installing /etc/nbfc/nbfc.json..."
+  ui_step "Configure nbfc (/etc/nbfc/nbfc.json)"
   sudo install -d -m 755 /etc/nbfc
   sudo install -m 644 "$HW_DIR/nbfc/nbfc.json" /etc/nbfc/nbfc.json
   sudo systemctl enable --now nbfc_service.service || true

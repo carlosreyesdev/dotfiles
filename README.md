@@ -11,6 +11,8 @@ Personal Linux dotfiles and distro-agnostic machine setup managed with [chezmoi]
   - `gnome-extensions.txt` — Portable GNOME Shell extensions (Ubuntu-bundled extensions map to vanilla equivalents on non-Ubuntu distros).
 - `hardware/hp-envy-x360/` — Hardware-specific configs (`keyd`, `nbfc`) applied **only** when DMI product name matches `HP Envy x360 2-in-1 Laptop 16-ac0xxx`.
 - `desktop/gnome/dconf/` — Curated, distro-portable GNOME `dconf` subtrees.
+- `scripts/` — Shared helpers used by lifecycle scripts (`ui.sh` for section headers and visual dividers).
+- `tests/` — Ephemeral Docker E2E bootstrap test runner (`e2e.sh`).
 
 ## Bootstrap on a Fresh Linux Distro
 
@@ -28,7 +30,7 @@ During `chezmoi init`, you will be prompted once for machine-level toggles (save
 - `hardware` — Auto-detected from `/sys/devices/virtual/dmi/id/product_name` (`hp-envy-x360` or `generic`).
 - `generate_ssh_keys` — Generate missing `ed25519` SSH keys (`github_personal`, `gitlab_personal`) without overwriting existing keys.
 - `manage_brew` — Install Homebrew (Linuxbrew) if missing, apply `packages/Brewfile`, and rebuild the `bat` theme cache.
-- `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global `pnpm`/`go` tools, global agent skills (`find-skills`, `find-docs`), `rustup`, and official `acli` binary.
+- `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global `pnpm` tools, global agent skills (`find-skills`, `find-docs`), `rustup`, and official `acli` binary.
 - `apply_gnome` — Install GNOME extensions (`gext`) and load curated `dconf` settings (when GNOME is detected via `XDG_CURRENT_DESKTOP` or `gnome-shell`).
 - `install_flatpaks` — Install GUI apps from `packages/flatpaks.txt`.
 
@@ -70,3 +72,19 @@ chezmoi add <file>      # Track a new dotfile
 chezmoi re-add          # Pull local edits back into the repo
 chezmoi upgrade         # Update the chezmoi binary itself
 ```
+
+## Testing
+
+Test the full CLI/toolchain bootstrap end-to-end in an ephemeral Docker container (repo mounted read-only, host untouched):
+
+```sh
+./tests/e2e.sh ubuntu         # Interactive bootstrap + drops into zsh (ubuntu, debian, fedora, arch)
+./tests/e2e.sh fedora --ci    # Non-interactive bootstrap + idempotency check + smoke tests
+./tests/e2e.sh all --ci       # Run CI checks sequentially across all supported distros
+./tests/e2e.sh ubuntu --cache # Reuse a per-distro Docker volume for /home/linuxbrew
+./tests/e2e.sh --clean-cache  # Remove cached Docker volumes
+```
+
+*(Note: Docker tests skip `50-gnome` and `60-flatpaks`; use a KVM VM with snapshots to test desktop GNOME settings and Flatpaks end-to-end.)*
+
+You can also run the same `--ci` matrix on demand from GitHub Actions via the **E2E Bootstrap** (`workflow_dispatch`) workflow.

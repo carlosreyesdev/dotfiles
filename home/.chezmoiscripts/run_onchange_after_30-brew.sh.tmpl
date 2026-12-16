@@ -4,9 +4,14 @@ set -euo pipefail
 
 # Brewfile hash: {{ include (joinPath .chezmoi.workingTree "packages/Brewfile") | sha256sum }}
 
+# shellcheck disable=SC1091
+. "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
+
+ui_section "Homebrew & Brewfile"
+
 # Install Homebrew (Linuxbrew) if missing
 if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ] && ! command -v brew >/dev/null 2>&1; then
-  echo "[dotfiles] Installing Homebrew (Linuxbrew)..."
+  ui_step "Install Homebrew (Linuxbrew)"
   if [ ! -d /home/linuxbrew ] && [ -t 0 ] && command -v sudo >/dev/null 2>&1; then
     sudo -v
   fi
@@ -16,10 +21,11 @@ fi
 # shellcheck disable=SC1091
 . "$HOME/.config/shell/env.sh"
 
-echo "[dotfiles] Running brew bundle..."
+ui_step "Install Homebrew packages (Brewfile)"
 brew bundle --file="{{ joinPath .chezmoi.workingTree "packages/Brewfile" }}"
 
 if command -v fc-cache >/dev/null 2>&1; then
+  ui_step "Rebuild font cache"
   fc-cache -f >/dev/null 2>&1 || true
 fi
 {{- end -}}
