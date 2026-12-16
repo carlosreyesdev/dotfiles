@@ -107,8 +107,7 @@ run_smoke_checks() {
     atuin bat btop eza fastfetch fd fzf glow nvim rg starship tree-sitter zoxide
     gh delta gita lazydocker lazygit
     node go java python3
-    pm2 serve vercel
-    rustup cargo acli
+    rustup cargo opencode
   )
   local missing_cmds=()
   for cmd in "${required_cmds[@]}"; do

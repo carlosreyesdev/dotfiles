@@ -14,11 +14,7 @@
 {{- $hardware := promptStringOnce . "hardware" "Hardware profile (hp-envy-x360 / generic)" $detectedHardware -}}
 {{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
 {{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
-{{- $defaultToolchains := $manageBrew -}}
-{{- if hasKey . "manage_mise" -}}
-{{-   $defaultToolchains = .manage_mise -}}
-{{- end -}}
-{{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, pnpm tools, acli)" $defaultToolchains -}}
+{{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, opencode, agent skills)" $manageBrew -}}
 {{- $applyGnome := false -}}
 {{- if $isGnome -}}
 {{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}

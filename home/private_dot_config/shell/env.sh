@@ -25,7 +25,7 @@ if [ -d "/home/linuxbrew/.linuxbrew" ]; then
   esac
 fi
 
-# pnpm: the binary comes from brew; global packages (pm2, serve, vercel...) live here
+# pnpm: the binary comes from brew; global packages live here
 export PNPM_HOME="$HOME/.local/share/pnpm"
 
 # Priority order: the last prepended entry ends up first

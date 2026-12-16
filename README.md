@@ -30,7 +30,7 @@ During `chezmoi init`, you will be prompted once for machine-level toggles (save
 - `hardware` — Auto-detected from `/sys/devices/virtual/dmi/id/product_name` (`hp-envy-x360` or `generic`).
 - `generate_ssh_keys` — Generate missing `ed25519` SSH keys (`github_personal`, `gitlab_personal`) without overwriting existing keys.
 - `manage_brew` — Install Homebrew (Linuxbrew) if missing, apply `packages/Brewfile`, and rebuild the `bat` theme cache.
-- `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global `pnpm` tools, global agent skills (`find-skills`, `find-docs`), `rustup`, and official `acli` binary.
+- `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global agent skills (`find-skills`, `find-docs`), `rustup`, and OpenCode CLI (v2).
 - `apply_gnome` — Install GNOME extensions (`gext`) and load curated `dconf` settings (when GNOME is detected via `XDG_CURRENT_DESKTOP` or `gnome-shell`).
 - `install_flatpaks` — Install GUI apps from `packages/flatpaks.txt`.
 
@@ -48,7 +48,7 @@ A few tools depend on external PPAs, Copr repos, or manual builds on non-Arch di
 
 - **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty` is already managed).
 - **`keyd` & `nbfc-linux`** (`hp-envy-x360` only) — `keyd` is installed via `pacman` on Arch; on Ubuntu/Fedora build/install them separately before applying hardware configs.
-- **Chrome PWA (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` binds `<Super>c` to a specific Chrome PWA desktop entry if present.
+- **Custom shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is seeded once as an editable template (`create_`) so machine-specific shortcuts (e.g. `<Super>c` mapped from the Copilot key on `hp-envy-x360`, or Chrome PWAs) can be added locally without chezmoi drift.
 
 ## Local Secrets & Exclusions
 

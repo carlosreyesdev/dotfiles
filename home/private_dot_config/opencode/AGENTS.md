@@ -1,7 +1,7 @@
 ## Language
 
 - Chat responses must always be in the language the conversation started in.
-- Everything else, regardless of the conversation language, **must be in English** unless explicitly requested otherwise. This includes code, comments, commits, branches, PRs, reviews, tickets, Confluence pages, and any generated docs or files.
+- Everything else, regardless of the conversation language, **must be in English** unless explicitly requested otherwise. This includes code, comments, commits, branches, PRs, reviews, issues, and any generated docs or files.
 
 ## Technical Objectivity
 
@@ -26,7 +26,6 @@
 - Prefer non-interactive flags (e.g. `--title`, `--body`) so commands never hang waiting for prompts; use `--json` (and `--jq`) when filtering large outputs or extracting specific fields.
 - Commit messages must follow the [Conventional Commits](https://www.conventionalcommits.org/) specification (e.g. `feat(grid): add column pinning`, `fix: handle empty response`).
 - Every PR must be created as a **draft** and assigned to the active GitHub user (`--assignee @me`). Never open a PR as ready for review unless explicitly requested.
-- If the work is associated with a ticket (e.g. Jira), prefix the PR title with the ticket key (e.g. `ABC-123: Short summary`).
 - PR descriptions must not restate what the code already explains (no file-by-file or line-by-line walkthroughs). Use this structure, omitting optional sections when they don't apply:
 
   ```md
@@ -42,9 +41,3 @@
   ## Notes (optional)
   Follow-ups, known limitations, or points that need reviewer attention.
   ```
-
-## Atlassian (`acli`)
-
-- Use Atlassian CLI (`acli`) for Jira (`acli jira`) and Confluence (`acli confluence`) operations.
-- Check the active account and site (`acli auth status`) before running commands. If a workspace or project `AGENTS.md` specifies a site or account, switch to it (`acli auth switch --site <site> --email <email>`) before operating. If none is specified and multiple accounts or sites are available, confirm which one to use before performing write operations.
-- Prefer non-interactive flags so commands never hang waiting for prompts; use `--json` where supported when filtering large outputs or extracting specific fields.

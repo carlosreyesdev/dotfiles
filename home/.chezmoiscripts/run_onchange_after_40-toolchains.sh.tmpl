@@ -1,10 +1,4 @@
-{{- $manageToolchains := false -}}
-{{- if hasKey . "manage_toolchains" -}}
-{{-   $manageToolchains = .manage_toolchains -}}
-{{- else if hasKey . "manage_mise" -}}
-{{-   $manageToolchains = .manage_mise -}}
-{{- end -}}
-{{- if $manageToolchains -}}
+{{- if .manage_toolchains -}}
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -26,25 +20,7 @@ else
   ui_warn "mise is not installed; skipping language runtimes."
 fi
 
-# 2. Global pnpm packages
-if command -v pnpm >/dev/null 2>&1; then
-  mkdir -p "$PNPM_HOME/bin"
-  export PATH="$PNPM_HOME/bin:$PATH"
-  missing_pnpm=()
-  for pkg in pm2 serve vercel; do
-    if [ ! -x "$PNPM_HOME/bin/$pkg" ]; then
-      missing_pnpm+=("$pkg")
-    fi
-  done
-  if [ "${#missing_pnpm[@]}" -gt 0 ]; then
-    ui_step "Install global pnpm packages (${missing_pnpm[*]})"
-    pnpm add -g "${missing_pnpm[@]}"
-  fi
-else
-  ui_warn "pnpm is not installed; skipping global pnpm packages."
-fi
-
-# 3. Global agent skills (fetched fresh from upstream if missing)
+# 2. Global agent skills (fetched fresh from upstream if missing)
 if command -v pnx >/dev/null 2>&1; then
   skills=(
     "find-skills:vercel-labs/skills@find-skills"
@@ -62,7 +38,7 @@ else
   ui_warn "pnx is not installed; skipping global agent skills."
 fi
 
-# 4. Rust toolchain (rustup)
+# 3. Rust toolchain (rustup)
 if ! command -v rustup >/dev/null 2>&1; then
   ui_step "Install Rust toolchain (rustup)"
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
@@ -71,23 +47,9 @@ elif ! rustup show active-toolchain >/dev/null 2>&1; then
   rustup default stable
 fi
 
-# 5. Official Atlassian CLI (acli) binary
-if ! command -v acli >/dev/null 2>&1; then
-  arch="$(uname -m)"
-  case "$arch" in
-    x86_64)  acli_arch="amd64" ;;
-    aarch64) acli_arch="arm64" ;;
-    *)       acli_arch="" ;;
-  esac
-  if [ -n "$acli_arch" ]; then
-    ui_step "Install Atlassian CLI (acli ${acli_arch})"
-    mkdir -p "$HOME/.local/bin"
-    tmp_acli="$(mktemp "$HOME/.local/bin/.acli.XXXXXX")"
-    trap 'rm -f "$tmp_acli"' EXIT
-    curl -fsSL "https://acli.atlassian.com/linux/latest/acli_linux_${acli_arch}/acli" -o "$tmp_acli"
-    chmod +x "$tmp_acli"
-    mv "$tmp_acli" "$HOME/.local/bin/acli"
-    trap - EXIT
-  fi
+# 4. OpenCode CLI (v2)
+if ! command -v opencode >/dev/null 2>&1; then
+  ui_step "Install OpenCode CLI (v2)"
+  curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path
 fi
 {{- end -}}

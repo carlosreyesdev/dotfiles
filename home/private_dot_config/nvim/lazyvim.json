@@ -23,8 +23,6 @@
     "lazyvim.plugins.extras.util.mini-hipatterns"
   ],
   "install_version": 8,
-  "news": {
-    "NEWS.md": "11866"
-  },
+  "news": {},
   "version": 8
 }
