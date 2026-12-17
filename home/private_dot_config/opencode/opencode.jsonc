@@ -20,5 +20,8 @@
     "compaction": {
       "model": "opencode/claude-haiku-5-5",
     },
+    "title": {
+      "model": "opencode/claude-haiku-5-5"
+    },
   },
 }

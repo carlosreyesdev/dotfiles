@@ -17,13 +17,12 @@ toggle-menu=['<Control>F9']
 always-center-icons=true
 apply-custom-theme=false
 autohide=true
-background-opacity=1.0
 custom-theme-shrink=false
 dash-max-icon-size=44
 disable-overview-on-startup=false
-dock-fixed=true
+dock-fixed=false
 dock-position='BOTTOM'
-extend-height=true
+extend-height=false
 height-fraction=0.90000000000000002
 icon-size-fixed=true
 intellihide=true
@@ -35,7 +34,7 @@ show-mounts-network=false
 show-mounts-only-mounted=true
 show-show-apps-button=true
 show-trash=true
-transparency-mode='FIXED'
+transparency-mode='DEFAULT'
 
 [run-or-raise]
 center-mouse-to-focused-window=true
