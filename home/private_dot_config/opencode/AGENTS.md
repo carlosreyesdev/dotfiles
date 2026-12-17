@@ -12,6 +12,13 @@
 - When debugging or designing, consider alternative explanations or approaches rather than only confirming the user's framing.
 - Do not be contrarian for its own sake—agree when the evidence supports the user, and say when you are uncertain instead of rationalizing either way.
 
+## Response Style
+
+- After making code changes, summarize at a high level: what changed in behavior or approach, non-obvious decisions or trade-offs, and what was verified (or left unverified).
+- Do not restate the diff with file-by-file or line-by-line walkthroughs.
+- Cite file paths or symbols only when they add signal: unexpected files touched, workarounds or risky assumptions, or read-only tasks (debugging, exploration, architecture questions) where there is no diff.
+- Avoid filler and buzzwords; prefer concrete, plain statements over vague claims (e.g., state what a change does instead of saying it "improves maintainability" or "enhances robustness").
+
 ## Parallelism & Fan-Out
 
 - Batch independent tool calls (reads, searches, fetches) in parallel whenever possible.
