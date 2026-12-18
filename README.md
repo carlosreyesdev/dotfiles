@@ -55,7 +55,7 @@ A few tools depend on external PPAs, Copr repos, or manual builds on non-Arch di
 The following files are intentionally **excluded** from git/chezmoi:
 
 - `~/.config/shell/secrets.sh` — Local API keys (e.g. `FIRECRAWL_API_KEY`), sourced automatically by `~/.config/shell/env.sh` if present.
-- `~/.config/git/local.gitconfig` — Machine/work-specific Git overrides (e.g. employer `includeIf` rules), included automatically by `~/.gitconfig` if present.
+- `~/.config/git/local.gitconfig` (and any work-specific `*.gitconfig` files it includes) — Machine/work-specific Git overrides (e.g. employer `includeIf` rules), included automatically at the end of `~/.config/git/config` (which sets personal defaults and includes `delta.gitconfig`).
 - `~/.ssh/config.local` — Machine/work-specific SSH hosts, included automatically at the top of `~/.ssh/config` if present.
 - `~/.ssh/id_*` — Private SSH keys.
 - `~/.config/opencode/service.json` — Contains local service password/hostname.

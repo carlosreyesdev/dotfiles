@@ -123,7 +123,8 @@ run_smoke_checks() {
   echo "[e2e:$distro] Verifying managed dotfiles and externals..."
   local required_paths=(
     "$HOME/.zshrc"
-    "$HOME/.gitconfig"
+    "$HOME/.config/git/config"
+    "$HOME/.config/git/delta.gitconfig"
     "$HOME/.ssh/config"
     "$HOME/.config/shell/env.sh"
     "$HOME/.antidote/antidote.zsh"
