@@ -1,21 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "plan",
+  "model": "opencode/gemini-4-neon",
   "websearch": {
     "provider": "firecrawl",
   },
-  "agents": {
-    "plan": {
-      "model": "opencode/gemini-4-neon#high",
-    },
-    "build": {
-      "model": "opencode/gemini-4-neon#medium",
-    },
-    "explore": {
-      "model": "opencode/claude-haiku-5-5",
-    },
-    "general": {
-      "model": "opencode/gemini-4-neon#medium",
-    },
+  "worktree": {
+    "directory": "repos/personal/.worktrees",
   },
 }

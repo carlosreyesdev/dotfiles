@@ -11,7 +11,7 @@
     "speed": 2
   },
   "session": {
-    "verbosity": "medium",
+    "verbosity": "low",
     "grouping": "auto"
   }
 }
