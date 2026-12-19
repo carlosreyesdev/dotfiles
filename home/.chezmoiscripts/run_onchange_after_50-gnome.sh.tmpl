@@ -6,7 +6,7 @@ set -euo pipefail
 
 # extensions hash: {{ include (joinPath .chezmoi.workingTree "packages/gnome-extensions.txt") | sha256sum }}
 # interface hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/interface.dconf") | sha256sum }}
-# wm hash:         {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/wm-keybindings.dconf") | sha256sum }}
+# wm-prefs hash:   {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/wm-preferences.dconf") | sha256sum }}
 # ext-dconf hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/extensions.dconf") | sha256sum }}
 
 # shellcheck disable=SC1091
@@ -45,7 +45,6 @@ if command -v gext >/dev/null 2>&1; then
     ext_list+=(
       "dash-to-dock@micxgx.gmail.com"
       "appindicatorsupport@rgcjonas.gmail.com"
-      "tiling-assistant@leleat-on-github"
     )
   fi
 
@@ -62,7 +61,7 @@ if command -v dconf >/dev/null 2>&1; then
   DCONF_DIR="{{ joinPath .chezmoi.workingTree "desktop/gnome/dconf" }}"
   ui_step "Apply curated GNOME dconf settings"
   dconf load /org/gnome/desktop/interface/ < "$DCONF_DIR/interface.dconf"
-  dconf load /org/gnome/desktop/wm/keybindings/ < "$DCONF_DIR/wm-keybindings.dconf"
+  dconf load /org/gnome/desktop/wm/preferences/ < "$DCONF_DIR/wm-preferences.dconf"
   dconf load /org/gnome/shell/extensions/ < "$DCONF_DIR/extensions.dconf"
 else
   ui_warn "dconf is not installed; skipping dconf settings."
