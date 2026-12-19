@@ -23,7 +23,6 @@
 
 - Batch independent tool calls (reads, searches, fetches) in parallel whenever possible.
 - Use subagents to parallelize independent research, codebase exploration, or analysis within the same workspace when the scope justifies it.
-- Use Orca workers (via the `orchestration` skill) when fanning out substantial, independent code changes that benefit from isolated worktrees/branches, or when delegating to a different agent.
 - Only parallelize tasks with clear boundaries and no conflicting edits; keep trivial or tightly coupled steps sequential.
 
 ## Git & GitHub (`gh`)

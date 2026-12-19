@@ -59,7 +59,6 @@ The following files are intentionally **excluded** from git/chezmoi:
 - `~/.ssh/config.local` — Machine/work-specific SSH hosts, included automatically at the top of `~/.ssh/config` if present.
 - `~/.ssh/id_*` — Private SSH keys.
 - `~/.config/opencode/service.json` — Contains local service password/hostname.
-- `~/.config/opencode/tui.json`, `~/.config/opencode/plugins/`, and Orca skills (`~/.agents/skills/orca-*`, `orchestration`) — Managed automatically by Orca.
 - `~/.config/gita/` — Machine/work-specific repository paths.
 
 ## Day-to-Day Usage
