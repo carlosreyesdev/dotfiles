@@ -28,9 +28,6 @@ fi
 # pnpm: the binary comes from brew; global packages live here
 export PNPM_HOME="$HOME/.local/share/pnpm"
 
-# Hermes Agent (keep data under XDG instead of ~/.hermes)
-export HERMES_HOME="$HOME/.local/share/hermes"
-
 # Priority order: the last prepended entry ends up first
 _path_prepend_if_dir "$HOME/go/bin"
 _path_prepend_if_dir "$HOME/.cargo/bin"
