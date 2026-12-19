@@ -8,6 +8,7 @@ set -euo pipefail
 # interface hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/interface.dconf") | sha256sum }}
 # wm-prefs hash:   {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/wm-preferences.dconf") | sha256sum }}
 # ext-dconf hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/extensions.dconf") | sha256sum }}
+# media-keys hash: {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/media-keys.dconf") | sha256sum }}
 
 # shellcheck disable=SC1091
 . "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
@@ -63,6 +64,13 @@ if command -v dconf >/dev/null 2>&1; then
   dconf load /org/gnome/desktop/interface/ < "$DCONF_DIR/interface.dconf"
   dconf load /org/gnome/desktop/wm/preferences/ < "$DCONF_DIR/wm-preferences.dconf"
   dconf load /org/gnome/shell/extensions/ < "$DCONF_DIR/extensions.dconf"
+  dconf load /org/gnome/settings-daemon/plugins/media-keys/ < "$DCONF_DIR/media-keys.dconf"
+
+  if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then
+    dconf write /org/gnome/shell/extensions/vitals/show-gpu true
+    dconf write /org/gnome/shell/extensions/vitals/hot-sensors \
+      "['_processor_usage_', '_gpu#1_utilization_', '_memory_usage_', '_temperature_processor_0_', '__network-rx_max__']"
+  fi
 else
   ui_warn "dconf is not installed; skipping dconf settings."
 fi

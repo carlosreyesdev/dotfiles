@@ -46,7 +46,7 @@ Lifecycle scripts are grouped so interactive / `sudo` steps run first and unatte
 
 A few tools depend on external PPAs, Copr repos, or manual builds on non-Arch distros and are intentionally left out of automated package scripts:
 
-- **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty` is already managed).
+- **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty` and `~/.config/xdg-terminals.list` are already managed). On GNOME distros, install `xdg-terminal-exec` for default terminal resolution and `nautilus-python` to enable Ghostty's "Open in Ghostty" context menu in Files.
 - **`keyd` & `nbfc-linux`** (`hp-envy-x360` only) — `keyd` is installed via `pacman` on Arch; on Ubuntu/Fedora build/install them separately before applying hardware configs.
 - **Custom shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is seeded once as an editable template (`create_`) so machine-specific shortcuts (e.g. `<Super>c` mapped from the Copilot key on `hp-envy-x360`, or Chrome PWAs) can be added locally without chezmoi drift.
 

@@ -46,6 +46,9 @@ unset -f _path_prepend _path_prepend_if_dir
 
 export EDITOR="nvim"
 export VISUAL="nvim"
+if command -v ghostty >/dev/null 2>&1; then
+  export TERMINAL="ghostty"
+fi
 
 # Electron apps on Wayland
 export ELECTRON_OZONE_PLATFORM_HINT=auto

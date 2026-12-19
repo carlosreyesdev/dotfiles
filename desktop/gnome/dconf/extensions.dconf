@@ -1,7 +1,5 @@
 [caffeine]
-cli-toggle=true
 enable-mpris=true
-indicator-position-max=3
 inhibit-apps=@as []
 screen-blank='never'
 show-indicator='only-active'
@@ -44,10 +42,10 @@ move-window-to-active-workspace=true
 alphabetize=true
 battery-colors=@as []
 battery-slot=1
-fixed-widths=false
+fixed-widths=true
 hide-icons=false
 hide-zeros=false
-hot-sensors=['_processor_usage_', '_memory_usage_', '_temperature_processor_0_']
+hot-sensors=['_processor_usage_', '_memory_usage_', '_temperature_processor_0_', '__network-rx_max__']
 icon-style=1
 menu-centered=false
 position-in-panel=0
@@ -58,4 +56,4 @@ show-network=true
 show-storage=false
 show-system=false
 show-voltage=false
-update-time=5
+update-time=1
