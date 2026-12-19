@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=OpenCode
+GenericName=AI Coding Agent
+Comment=Floating OpenCode terminal window
+Icon={{ .chezmoi.homeDir }}/.local/share/icons/hicolor/scalable/apps/opencode.svg
+Exec=ghostty --class=dev.opencode.floating --title=OpenCode --working-directory=home --config-file={{ .chezmoi.homeDir }}/.config/ghostty/opencode-floating.conf -e opencode
+Terminal=false
+Categories=Development;
+Keywords=AI;agent;coding;terminal;opencode;
+StartupWMClass=dev.opencode.floating
+StartupNotify=true

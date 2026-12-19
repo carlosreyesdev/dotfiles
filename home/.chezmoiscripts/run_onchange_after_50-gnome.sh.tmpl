@@ -9,6 +9,8 @@ set -euo pipefail
 # wm-prefs hash:   {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/wm-preferences.dconf") | sha256sum }}
 # ext-dconf hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/extensions.dconf") | sha256sum }}
 # media-keys hash: {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/media-keys.dconf") | sha256sum }}
+# shortcuts hash:  {{ include (joinPath .chezmoi.workingTree "home/private_dot_config/run-or-raise/shortcuts.conf") | sha256sum }}
+# desktop hash:    {{ include (joinPath .chezmoi.workingTree "home/dot_local/private_share/private_applications/dev.opencode.floating.desktop.tmpl") | sha256sum }}
 
 # shellcheck disable=SC1091
 . "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"
@@ -73,5 +75,17 @@ if command -v dconf >/dev/null 2>&1; then
   fi
 else
   ui_warn "dconf is not installed; skipping dconf settings."
+fi
+
+# 4. Refresh desktop entries and reload run-or-raise shortcuts
+if command -v update-desktop-database >/dev/null 2>&1 && [ -d "$HOME/.local/share/applications" ]; then
+  ui_step "Update desktop database"
+  update-desktop-database "$HOME/.local/share/applications"
+fi
+
+if command -v gnome-extensions >/dev/null 2>&1 && gnome-extensions info run-or-raise@edvard.cz >/dev/null 2>&1; then
+  ui_step "Reload run-or-raise shortcuts"
+  gnome-extensions disable run-or-raise@edvard.cz || true
+  gnome-extensions enable run-or-raise@edvard.cz || true
 fi
 {{- end -}}

@@ -1,0 +1,16 @@
+/* Dedicated GTK4 styling for the floating OpenCode Ghostty window (dev.opencode.floating) */
+
+window {
+  border: 1px solid alpha(#ffffff, 0.14);
+  border-radius: 12px;
+}
+
+window:backdrop {
+  border-color: alpha(#ffffff, 0.07);
+}
+
+window.maximized,
+window.fullscreen {
+  border-radius: 0;
+  border-width: 0;
+}
