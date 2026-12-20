@@ -4,8 +4,8 @@
 [tools]
 node = "lts"
 go = "latest"
-java = "temurin-25"
-python = "3.14"
+java = "lts"
+python = "latest"
 rust = "stable"
 pnpm = "latest"
 opencode = "latest"
