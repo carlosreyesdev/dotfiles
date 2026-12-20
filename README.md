@@ -21,11 +21,11 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 
 | Profile | Included |
 | --- | --- |
-| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, Ghostty (best-effort), `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Hermes Agent + Desktop, core Flatpaks |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks |
 | `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
-| `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), curated `dconf` settings |
+| `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), Nautilus "Open in Terminal" extension (`nautilus-python`), curated `dconf` settings |
 
 ## Bootstrap on a Fresh Linux Distro
 
@@ -53,11 +53,11 @@ Or run non-interactively:
 
 `dotfiles sync` converges state in strict order so prerequisites are ready before downstream steps:
 
-1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Ghostty (best-effort), Docker (`dev`), and default `zsh` shell.
+1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), and default `zsh` shell.
 2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
 3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
 4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + OpenCode v2.
-5. **`apps`** — Hermes Agent + Desktop (`core`), interactive `ed25519` SSH keys and global agent skills (`dev`).
+5. **`apps`** — Kitty (`core`, desktop sessions), Hermes Agent + Desktop (`core`), interactive `ed25519` SSH keys and global agent skills (`dev`).
 6. **`flatpak`** — Flathub `--user` remote and active profile Flatpak apps.
 7. **`gnome`** (`gnome`) — `gext`, GNOME extensions, and curated `dconf` settings when GNOME + DBus are active.
 
@@ -101,6 +101,6 @@ Test the full CLI/toolchain bootstrap end-to-end in ephemeral Docker containers 
 ./tests/e2e.sh --clean-cache       # Remove cached Docker volumes
 ```
 
-*(Note: Docker tests pass `--skip-flatpak --skip-gnome --skip-desktop-apps`; use a KVM VM with snapshots to test desktop GNOME settings, Flatpaks, and Hermes Desktop end-to-end.)*
+*(Note: Docker tests pass `--skip-flatpak --skip-gnome --skip-desktop-apps`; use a KVM VM with snapshots to test desktop GNOME settings, Flatpaks, Kitty, and Hermes Desktop end-to-end.)*
 
 You can also run the same `--ci` matrix on demand from GitHub Actions via the **E2E Bootstrap** (`workflow_dispatch`) workflow.

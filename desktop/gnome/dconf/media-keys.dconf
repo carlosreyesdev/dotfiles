@@ -3,5 +3,5 @@ custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybin
 
 [custom-keybindings/terminal]
 binding='<Control><Alt>t'
-command="sh -c 'command -v xdg-terminal-exec >/dev/null && exec xdg-terminal-exec; command -v ghostty >/dev/null && exec ghostty --gtk-single-instance=true; command -v ptyxis >/dev/null && exec ptyxis; exec gnome-terminal'"
+command="sh -c 'command -v xdg-terminal-exec >/dev/null && exec xdg-terminal-exec; command -v kitty >/dev/null && exec kitty --single-instance; command -v ptyxis >/dev/null && exec ptyxis; exec gnome-terminal'"
 name='Terminal'

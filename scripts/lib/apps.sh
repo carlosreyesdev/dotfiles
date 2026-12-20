@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # User-space apps and credentials:
-# - core: Hermes Agent + Hermes Desktop (GitHub installer URL)
+# - core: Kitty (desktop sessions, official binary installer), Hermes Agent + Desktop
 # - dev:  ed25519 SSH keys (interactive) + global agent skills via pnx
+
+KITTY_INSTALL_URL="https://sw.kovidgoyal.net/kitty/installer.sh"
+KITTY_APP_DIR="$HOME/.local/kitty.app"
+KITTY_DESKTOP_FILE="$HOME/.local/share/applications/kitty.desktop"
 
 HERMES_INSTALL_URL="https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
 HERMES_DESKTOP_FILE="$HOME/.local/share/applications/com.nousresearch.hermes.desktop"
@@ -15,6 +19,58 @@ _APPS_SSH_KEYS=(
   "github_personal:github-personal"
   "gitlab_personal:gitlab-personal"
 )
+
+_apps_sync_kitty() {
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    ui_info "Skipping Kitty (--skip-desktop-apps)."
+    return 0
+  fi
+
+  if ! has_desktop_session; then
+    ui_info "Skipping Kitty (no desktop session detected)."
+    return 0
+  fi
+
+  if [ ! -x "$KITTY_APP_DIR/bin/kitty" ]; then
+    if command -v kitty >/dev/null 2>&1; then
+      ui_ok "Kitty already installed ($(command -v kitty))"
+      return 0
+    fi
+
+    ui_step "Install Kitty ($KITTY_APP_DIR)"
+    if ! curl -fsSL "$KITTY_INSTALL_URL" | sh /dev/stdin launch=n; then
+      ui_err "Kitty installer failed"
+      return 1
+    fi
+  else
+    ui_ok "Kitty already installed"
+  fi
+
+  if [ -x "$KITTY_APP_DIR/bin/kitty" ]; then
+    local app_dir
+    app_dir="$(readlink -f "$KITTY_APP_DIR" 2>/dev/null || printf '%s' "$KITTY_APP_DIR")"
+
+    mkdir -p "$HOME/.local/bin"
+    ln -sf "$app_dir/bin/kitty" "$HOME/.local/bin/kitty"
+    ln -sf "$app_dir/bin/kitten" "$HOME/.local/bin/kitten"
+
+    local src_desktop="$app_dir/share/applications/kitty.desktop"
+    if [ -f "$src_desktop" ]; then
+      if [ ! -f "$KITTY_DESKTOP_FILE" ] || ! grep -Fq "Exec=${app_dir}/bin/kitty" "$KITTY_DESKTOP_FILE"; then
+        ui_step "Install Kitty desktop entry ($KITTY_DESKTOP_FILE)"
+        mkdir -p "$(dirname "$KITTY_DESKTOP_FILE")"
+        cp "$src_desktop" "$KITTY_DESKTOP_FILE"
+        sed -i "s|Icon=kitty|Icon=${app_dir}/share/icons/hicolor/256x256/apps/kitty.png|g" "$KITTY_DESKTOP_FILE"
+        sed -i "s|Exec=kitty|Exec=${app_dir}/bin/kitty|g" "$KITTY_DESKTOP_FILE"
+        if command -v update-desktop-database >/dev/null 2>&1; then
+          update-desktop-database "$(dirname "$KITTY_DESKTOP_FILE")" 2>/dev/null || true
+        fi
+      fi
+    fi
+  fi
+
+  return 0
+}
 
 _apps_sync_hermes() {
   if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
@@ -141,6 +197,7 @@ apps_sync() {
   ui_section "Apps, Keys & Agent Skills"
   local rc=0
 
+  _apps_sync_kitty || rc=1
   _apps_sync_hermes || rc=1
 
   if profile_active dev; then
@@ -156,6 +213,16 @@ apps_doctor() {
   local issues=0
 
   if [ "${SKIP_DESKTOP_APPS:-false}" != "true" ]; then
+    if has_desktop_session; then
+      if ! command -v kitty >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/kitty" ]; then
+        ui_err "Missing core app: kitty"
+        issues=$((issues + 1))
+      elif [ -x "$KITTY_APP_DIR/bin/kitty" ] && [ ! -f "$KITTY_DESKTOP_FILE" ]; then
+        ui_err "Missing Kitty desktop entry: $KITTY_DESKTOP_FILE"
+        issues=$((issues + 1))
+      fi
+    fi
+
     if ! command -v hermes >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/hermes" ]; then
       ui_err "Missing core app: hermes"
       issues=$((issues + 1))

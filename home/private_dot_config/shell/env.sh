@@ -45,8 +45,8 @@ unset -f _path_prepend _path_prepend_if_dir
 
 export EDITOR="nvim"
 export VISUAL="nvim"
-if command -v ghostty >/dev/null 2>&1; then
-  export TERMINAL="ghostty"
+if command -v kitty >/dev/null 2>&1; then
+  export TERMINAL="kitty"
 fi
 
 # Electron apps on Wayland

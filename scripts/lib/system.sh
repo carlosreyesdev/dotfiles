@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# System packages, services (Tailscale, Docker), Ghostty (best-effort), and default shell.
+# System packages, services (Tailscale, Docker), and default shell.
 
 _system_detect_pm() {
   if command -v apt-get >/dev/null 2>&1; then
@@ -32,46 +32,6 @@ _system_find_zsh() {
   return 1
 }
 
-_system_install_ghostty_best_effort() {
-  local pm="$1"
-  if command -v ghostty >/dev/null 2>&1; then
-    ui_ok "ghostty already installed"
-    return 0
-  fi
-
-  case "$pm" in
-    pacman)
-      ui_step "Install ghostty (pacman, best-effort)"
-      if ! sudo pacman -S --noconfirm --needed ghostty; then
-        ui_warn "Could not install ghostty via pacman; install manually if desired."
-      fi
-      ;;
-    apt)
-      if apt-cache show ghostty >/dev/null 2>&1; then
-        ui_step "Install ghostty (apt, best-effort)"
-        if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ghostty; then
-          ui_warn "Could not install ghostty via apt; install manually if desired."
-        fi
-      else
-        ui_warn "ghostty is not available in configured apt repositories; install manually if desired."
-      fi
-      ;;
-    dnf)
-      if dnf info ghostty >/dev/null 2>&1; then
-        ui_step "Install ghostty (dnf, best-effort)"
-        if ! sudo dnf install -y ghostty; then
-          ui_warn "Could not install ghostty via dnf; install manually if desired."
-        fi
-      else
-        ui_warn "ghostty is not available in configured dnf repositories; install manually if desired."
-      fi
-      ;;
-    *)
-      ui_warn "ghostty auto-install unsupported on this distro; install manually if desired."
-      ;;
-  esac
-}
-
 system_sync() {
   ui_section "System Packages & Services"
 
@@ -83,8 +43,11 @@ system_sync() {
     apt)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg openssh-client
-        build-essential cmake pkg-config flatpak fontconfig unzip zip
+        build-essential cmake pkg-config flatpak fontconfig unzip zip xz-utils
       )
+      if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
+        req_pkgs+=(python3-nautilus)
+      fi
       local missing=() pkg
       for pkg in "${req_pkgs[@]}"; do
         if ! _system_apt_installed "$pkg"; then
@@ -119,8 +82,11 @@ system_sync() {
     dnf)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg2 openssh-clients
-        cmake pkgconf-pkg-config flatpak fontconfig unzip zip
+        cmake pkgconf-pkg-config flatpak fontconfig unzip zip xz
       )
+      if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
+        req_pkgs+=(nautilus-python)
+      fi
       local missing=() pkg
       for pkg in "${req_pkgs[@]}"; do
         if ! rpm -q --whatprovides "$pkg" >/dev/null 2>&1; then
@@ -162,6 +128,9 @@ system_sync() {
       if profile_active dev; then
         req_pkgs+=(docker docker-compose)
       fi
+      if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
+        req_pkgs+=(python-nautilus)
+      fi
       local missing=() pkg
       for pkg in "${req_pkgs[@]}"; do
         if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
@@ -184,9 +153,6 @@ system_sync() {
       return 1
       ;;
   esac
-
-  # Best-effort native ghostty install (core)
-  _system_install_ghostty_best_effort "$pm"
 
   # Services & groups
   if has_systemd && systemctl list-unit-files tailscaled.service >/dev/null 2>&1; then
@@ -255,10 +221,6 @@ system_doctor() {
       issues=$((issues + 1))
     fi
   done
-
-  if ! command -v ghostty >/dev/null 2>&1; then
-    ui_warn "Optional terminal not installed: ghostty (best-effort)"
-  fi
 
   local current_shell
   current_shell="$(getent passwd "$current_user" | cut -d: -f7)"
