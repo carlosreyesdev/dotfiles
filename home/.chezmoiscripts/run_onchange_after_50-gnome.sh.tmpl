@@ -10,7 +10,6 @@ set -euo pipefail
 # ext-dconf hash:  {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/extensions.dconf") | sha256sum }}
 # media-keys hash: {{ include (joinPath .chezmoi.workingTree "desktop/gnome/dconf/media-keys.dconf") | sha256sum }}
 # shortcuts hash:  {{ include (joinPath .chezmoi.workingTree "home/private_dot_config/run-or-raise/shortcuts.conf") | sha256sum }}
-# desktop hash:    {{ include (joinPath .chezmoi.workingTree "home/dot_local/private_share/private_applications/dev.opencode.floating.desktop.tmpl") | sha256sum }}
 
 # shellcheck disable=SC1091
 . "{{ joinPath .chezmoi.workingTree "scripts/ui.sh" }}"

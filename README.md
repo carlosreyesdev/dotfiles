@@ -46,9 +46,9 @@ Lifecycle scripts are grouped so interactive / `sudo` steps run first and unatte
 
 A few tools depend on external PPAs, Copr repos, or manual builds on non-Arch distros and are intentionally left out of automated package scripts:
 
-- **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty`, `~/.config/ghostty/opencode-floating.{conf,css}`, and `~/.config/xdg-terminals.list` are already managed). On GNOME distros, install `xdg-terminal-exec` for default terminal resolution and `nautilus-python` to enable Ghostty's "Open in Ghostty" context menu in Files.
+- **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty` and `~/.config/xdg-terminals.list` are already managed). On GNOME distros, install `xdg-terminal-exec` for default terminal resolution and `nautilus-python` to enable Ghostty's "Open in Ghostty" context menu in Files.
 - **`keyd` & `nbfc-linux`** (`hp-envy-x360` only) — `keyd` is installed via `pacman` on Arch; on Ubuntu/Fedora build/install them separately before applying hardware configs.
-- **Shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is managed across all machines (binds `<Super>c` to the floating OpenCode Ghostty window `dev.opencode.floating.desktop`, also triggered by the Copilot key via `keyd` on `hp-envy-x360`).
+- **Shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is managed across all machines (binds `<Super>c` and `Menu` to Hermes Desktop `com.nousresearch.hermes.desktop`; `<Super>c` is also triggered by the Copilot key via `keyd` on `hp-envy-x360`).
 
 ## Local Secrets & Exclusions
 
