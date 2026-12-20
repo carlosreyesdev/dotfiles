@@ -1,7 +1,7 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "plan",
-  "model": "opencode/gemini-helium",
+  "model": "opencode/gemini-4-neon",
   "websearch": {
     "provider": "firecrawl",
   },
