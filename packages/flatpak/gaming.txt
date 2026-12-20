@@ -1,0 +1,5 @@
+# Gaming GUI applications installed from Flathub (--user).
+
+com.heroicgameslauncher.hgl
+com.valvesoftware.Steam
+org.prismlauncher.PrismLauncher

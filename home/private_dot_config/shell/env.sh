@@ -25,7 +25,7 @@ if [ -d "/home/linuxbrew/.linuxbrew" ]; then
   esac
 fi
 
-# pnpm: the binary comes from brew; global packages live here
+# pnpm: managed via mise (dev profile); global packages live here
 export PNPM_HOME="$HOME/.local/share/pnpm"
 
 # Priority order: the last prepended entry ends up first
@@ -39,7 +39,6 @@ fi
 _path_prepend "$PNPM_HOME/bin"
 _path_prepend_if_dir "$HOME/.local/share/mise/shims"
 _path_prepend_if_dir "$HOME/.local/bin"
-_path_prepend_if_dir "$HOME/.opencode/bin"
 
 export PATH
 unset -f _path_prepend _path_prepend_if_dir

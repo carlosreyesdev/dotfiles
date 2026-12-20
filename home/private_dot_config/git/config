@@ -7,7 +7,6 @@
 
 [merge]
     conflictStyle = zdiff3
-{{- if or .manage_brew (ne (lookPath "delta") "") }}
 
 [core]
     pager = delta
@@ -17,7 +16,6 @@
 
 [include]
     path = delta.gitconfig
-{{- end }}
 
 # Machine/work-specific overrides (untracked by git/chezmoi)
 [include]

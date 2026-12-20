@@ -1,0 +1,11 @@
+# Development language runtimes and CLI tools managed via mise.
+# Synced to ~/.config/mise/conf.d/dev.toml when the `dev` profile is active.
+
+[tools]
+node = "lts"
+go = "latest"
+java = "temurin-25"
+python = "3.14"
+rust = "stable"
+pnpm = "latest"
+opencode = "latest"

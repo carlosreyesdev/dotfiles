@@ -1,0 +1,234 @@
+#!/usr/bin/env bash
+# GNOME desktop profile: gext, portable extensions, curated dconf (hardware-agnostic).
+
+GNOME_USER_EXT_DIR="$HOME/.local/share/gnome-shell/extensions"
+
+_gnome_declared_extensions() {
+  read_manifest "$REPO_ROOT/packages/gnome/extensions.txt"
+
+  local distro_id=""
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    distro_id="$(. /etc/os-release && printf '%s' "${ID:-}")"
+  fi
+  if [ "$distro_id" != "ubuntu" ]; then
+    printf '%s\n' "dash-to-dock@micxgx.gmail.com"
+    printf '%s\n' "appindicatorsupport@rgcjonas.gmail.com"
+  fi
+}
+
+_gnome_user_installed_extensions() {
+  [ -d "$GNOME_USER_EXT_DIR" ] || return 0
+  local d
+  for d in "$GNOME_USER_EXT_DIR"/*; do
+    [ -d "$d" ] && basename "$d"
+  done
+}
+
+_gnome_ext_installed() {
+  local uuid="$1"
+  [ -d "$GNOME_USER_EXT_DIR/$uuid" ] && return 0
+  command -v gnome-extensions >/dev/null 2>&1 && gnome-extensions info "$uuid" >/dev/null 2>&1
+}
+
+_gnome_ext_enabled() {
+  local uuid="$1"
+  if command -v gnome-extensions >/dev/null 2>&1; then
+    gnome-extensions list --enabled 2>/dev/null | grep -Fxq "$uuid"
+    return
+  fi
+  if command -v gext >/dev/null 2>&1; then
+    gext list --enabled 2>/dev/null | grep -Fxq "$uuid"
+    return
+  fi
+  return 1
+}
+
+gnome_sync() {
+  profile_active gnome || return 0
+  if [ "${SKIP_GNOME:-false}" = "true" ]; then
+    ui_info "Skipping GNOME setup (--skip-gnome)."
+    return 0
+  fi
+  if ! is_gnome_env || ! has_dbus_session; then
+    ui_info "GNOME or DBus session not active; skipping GNOME setup."
+    return 0
+  fi
+
+  ui_section "GNOME Desktop"
+  local rc=0
+
+  # 1. Install gext via uv
+  if ! command -v gext >/dev/null 2>&1; then
+    if command -v uv >/dev/null 2>&1; then
+      ui_step "Install gnome-extensions-cli (gext)"
+      if uv tool install gnome-extensions-cli; then
+        export PATH="$HOME/.local/bin:$PATH"
+      else
+        ui_err "Failed to install gnome-extensions-cli via uv"
+        return 1
+      fi
+    else
+      ui_err "uv is not installed (required for gext)"
+      return 1
+    fi
+  else
+    ui_ok "gext already installed"
+  fi
+
+  # 2. Install & enable extensions
+  local declared=() uuid failed=()
+  while IFS= read -r uuid; do
+    [ -n "$uuid" ] && declared+=("$uuid")
+  done < <(_gnome_declared_extensions)
+
+  ui_step "Install & enable GNOME Shell extensions (${#declared[@]})"
+  for uuid in "${declared[@]}"; do
+    if ! _gnome_ext_installed "$uuid"; then
+      printf '  -> install %s\n' "$uuid"
+      if ! gext install "$uuid"; then
+        ui_err "Failed to install GNOME extension: $uuid"
+        failed+=("$uuid")
+        continue
+      fi
+    fi
+    if ! _gnome_ext_enabled "$uuid"; then
+      printf '  -> enable %s\n' "$uuid"
+      if ! gext enable "$uuid"; then
+        ui_err "Failed to enable GNOME extension: $uuid"
+        failed+=("$uuid")
+      fi
+    fi
+  done
+  [ "${#failed[@]}" -eq 0 ] || rc=1
+
+  # 3. Load curated hardware-agnostic dconf subtrees
+  if command -v dconf >/dev/null 2>&1; then
+    local dconf_dir="$REPO_ROOT/desktop/gnome/dconf"
+    ui_step "Apply curated GNOME dconf settings"
+    dconf load /org/gnome/desktop/interface/ < "$dconf_dir/interface.dconf" || rc=1
+    dconf load /org/gnome/desktop/wm/preferences/ < "$dconf_dir/wm-preferences.dconf" || rc=1
+    dconf load /org/gnome/shell/extensions/ < "$dconf_dir/extensions.dconf" || rc=1
+    dconf load /org/gnome/settings-daemon/plugins/media-keys/ < "$dconf_dir/media-keys.dconf" || rc=1
+  else
+    ui_err "dconf is not installed"
+    rc=1
+  fi
+
+  # 4. Refresh desktop entries and reload run-or-raise shortcuts
+  if command -v update-desktop-database >/dev/null 2>&1 && [ -d "$HOME/.local/share/applications" ]; then
+    ui_step "Update desktop database"
+    update-desktop-database "$HOME/.local/share/applications" || rc=1
+  fi
+
+  if command -v gnome-extensions >/dev/null 2>&1 && gnome-extensions info run-or-raise@edvard.cz >/dev/null 2>&1; then
+    ui_step "Reload run-or-raise shortcuts"
+    gnome-extensions disable run-or-raise@edvard.cz || true
+    gnome-extensions enable run-or-raise@edvard.cz || rc=1
+  fi
+
+  return "$rc"
+}
+
+gnome_doctor() {
+  profile_active gnome || return 0
+  if [ "${SKIP_GNOME:-false}" = "true" ]; then
+    ui_info "GNOME checks skipped (--skip-gnome)."
+    return 0
+  fi
+  if ! is_gnome_env || ! has_dbus_session; then
+    ui_info "GNOME or DBus session not active; skipping GNOME checks."
+    return 0
+  fi
+
+  ui_step "GNOME Desktop"
+  local issues=0 extras=0
+
+  if ! command -v gext >/dev/null 2>&1; then
+    ui_err "gext is not installed"
+    issues=$((issues + 1))
+  fi
+
+  local declared=() installed=() uuid inst found
+  while IFS= read -r uuid; do [ -n "$uuid" ] && declared+=("$uuid"); done < <(_gnome_declared_extensions)
+  while IFS= read -r uuid; do [ -n "$uuid" ] && installed+=("$uuid"); done < <(_gnome_user_installed_extensions)
+
+  for uuid in "${declared[@]}"; do
+    if ! _gnome_ext_installed "$uuid"; then
+      ui_err "Missing GNOME extension: $uuid"
+      issues=$((issues + 1))
+    elif ! _gnome_ext_enabled "$uuid"; then
+      ui_err "Disabled GNOME extension: $uuid"
+      issues=$((issues + 1))
+    fi
+  done
+
+  for inst in "${installed[@]}"; do
+    found=false
+    for uuid in "${declared[@]}"; do
+      [ "$inst" = "$uuid" ] && { found=true; break; }
+    done
+    if [ "$found" = false ]; then
+      ui_extra "gnome extension (user): $inst"
+      extras=$((extras + 1))
+    fi
+  done
+
+  if [ "$issues" -eq 0 ] && [ "$extras" -eq 0 ]; then
+    ui_ok "GNOME extensions match active profile"
+  elif [ "$issues" -eq 0 ]; then
+    ui_ok "All ${#declared[@]} GNOME extensions installed & enabled ($extras extra)"
+  fi
+
+  if [ "${DOCTOR_STRICT:-false}" = "true" ] && [ "$extras" -gt 0 ]; then
+    issues=$((issues + extras))
+  fi
+  return "$issues"
+}
+
+gnome_prune() {
+  profile_active gnome || return 0
+  if ! is_gnome_env || ! has_dbus_session; then
+    ui_info "GNOME or DBus session not active; skipping GNOME prune."
+    return 0
+  fi
+
+  ui_step "GNOME user extension extras"
+  if ! command -v gext >/dev/null 2>&1; then
+    ui_info "gext is not installed; skipping."
+    return 0
+  fi
+
+  local declared=() installed=() extras=() uuid inst found
+  while IFS= read -r uuid; do [ -n "$uuid" ] && declared+=("$uuid"); done < <(_gnome_declared_extensions)
+  while IFS= read -r uuid; do [ -n "$uuid" ] && installed+=("$uuid"); done < <(_gnome_user_installed_extensions)
+
+  for inst in "${installed[@]}"; do
+    found=false
+    for uuid in "${declared[@]}"; do
+      [ "$inst" = "$uuid" ] && { found=true; break; }
+    done
+    [ "$found" = false ] && extras+=("$inst")
+  done
+
+  if [ "${#extras[@]}" -eq 0 ]; then
+    ui_ok "No undeclared user GNOME extensions to prune"
+    return 0
+  fi
+
+  local selected=() item
+  while IFS= read -r item; do
+    [ -n "$item" ] && selected+=("$item")
+  done < <(ui_choose_multi "Select user GNOME extensions to uninstall" "${extras[@]}")
+
+  if [ "${#selected[@]}" -eq 0 ]; then
+    ui_info "No GNOME extensions selected."
+    return 0
+  fi
+
+  local rc=0
+  for item in "${selected[@]}"; do
+    gext uninstall "$item" || rc=1
+  done
+  return "$rc"
+}

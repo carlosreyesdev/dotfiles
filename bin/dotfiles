@@ -1,0 +1,465 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve repository root even when invoked through ~/.local/bin/dotfiles symlink.
+_resolve_script_dir() {
+  local src="${BASH_SOURCE[0]}"
+  while [ -L "$src" ]; do
+    local dir
+    dir="$(cd -P "$(dirname "$src")" && pwd)"
+    src="$(readlink "$src")"
+    [[ "$src" != /* ]] && src="$dir/$src"
+  done
+  cd -P "$(dirname "$src")" && pwd
+}
+
+SCRIPT_DIR="$(_resolve_script_dir)"
+REPO_ROOT="$(cd -P "$SCRIPT_DIR/.." && pwd)"
+
+# Ensure user-local and Linuxbrew paths are visible even before env.sh is applied.
+[ -d "$HOME/.local/bin" ] && PATH="$HOME/.local/bin:$PATH"
+[ -d "/home/linuxbrew/.linuxbrew/bin" ] && PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
+if [ -f "$HOME/.config/shell/env.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$HOME/.config/shell/env.sh"
+fi
+
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/ui.sh"
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/system.sh"
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/brew.sh"
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/mise.sh"
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/flatpak.sh"
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/apps.sh"
+# shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/gnome.sh"
+
+ALL_PROFILES=(core dev gaming cc gnome)
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles"
+PROFILES_FILE="$CONFIG_DIR/profiles"
+CONFIG_FILE="$CONFIG_DIR/config"
+
+ACTIVE_PROFILES=()
+ENABLE_DOCKER="true"
+NON_INTERACTIVE="false"
+SKIP_FLATPAK="false"
+SKIP_GNOME="false"
+SKIP_DESKTOP_APPS="false"
+DOCTOR_STRICT="false"
+CLI_PROFILES=""
+
+usage() {
+  cat <<'EOF'
+Usage:
+  dotfiles                          Interactive TUI menu (requires TTY)
+  dotfiles profiles                 Configure active profiles interactively
+  dotfiles sync [options]           Converge system, dotfiles, and packages
+  dotfiles doctor [options]         Read-only drift & extras inspection
+  dotfiles prune [options]          Interactive cleanup of undeclared extras
+
+Profiles:
+  core      Base CLI tools, shell, Tailscale, Ghostty (best-effort), Hermes (always active)
+  dev       Docker, mise + language runtimes, OpenCode, SSH keys, agent skills
+  gaming    Gaming Flatpak apps (Steam, Heroic, Prism Launcher)
+  cc        Content creation Flatpak apps (OBS Studio)
+  gnome     GNOME extensions (gext) and curated dconf settings
+
+Options:
+  --profiles LIST         Comma-separated profiles (e.g. core,dev,gnome)
+  --yes                   Non-interactive mode (no prompts)
+  --skip-flatpak          Skip Flatpak sync/doctor checks
+  --skip-gnome            Skip GNOME sync/doctor checks
+  --skip-desktop-apps     Skip Hermes Agent/Desktop sync/doctor checks
+  --strict                (doctor) Also exit non-zero when undeclared extras exist
+  -h, --help              Show this help
+EOF
+}
+
+_is_valid_profile() {
+  local needle="$1" p
+  for p in "${ALL_PROFILES[@]}"; do
+    [ "$p" = "$needle" ] && return 0
+  done
+  return 1
+}
+
+_load_config() {
+  if [ -f "$CONFIG_FILE" ]; then
+    # shellcheck disable=SC1090
+    . "$CONFIG_FILE"
+  fi
+}
+
+_save_config() {
+  mkdir -p "$CONFIG_DIR"
+  printf 'ENABLE_DOCKER=%s\n' "$ENABLE_DOCKER" > "$CONFIG_FILE"
+}
+
+_set_profiles_from_list() {
+  local raw="$1"
+  ACTIVE_PROFILES=(core)
+  local IFS=',' item
+  for item in $raw; do
+    item="${item//[[:space:]]/}"
+    [ -n "$item" ] || continue
+    if ! _is_valid_profile "$item"; then
+      ui_err "Unknown profile: '$item' (valid: ${ALL_PROFILES[*]})"
+      exit 2
+    fi
+    if ! profile_active "$item"; then
+      ACTIVE_PROFILES+=("$item")
+    fi
+  done
+}
+
+_load_profiles() {
+  _load_config
+
+  if [ -n "$CLI_PROFILES" ]; then
+    _set_profiles_from_list "$CLI_PROFILES"
+    return 0
+  fi
+
+  if [ -f "$PROFILES_FILE" ]; then
+    ACTIVE_PROFILES=(core)
+    local p
+    while IFS= read -r p; do
+      if _is_valid_profile "$p" && ! profile_active "$p"; then
+        ACTIVE_PROFILES+=("$p")
+      fi
+    done < <(read_manifest "$PROFILES_FILE")
+    return 0
+  fi
+
+  # First-run defaults: core + auto-detected gnome
+  ACTIVE_PROFILES=(core)
+  if is_gnome_env; then
+    ACTIVE_PROFILES+=(gnome)
+  fi
+}
+
+_save_profiles() {
+  mkdir -p "$CONFIG_DIR"
+  local tmp
+  tmp="$(mktemp "$CONFIG_DIR/.profiles.XXXXXX")"
+  printf '# Active dotfiles profiles (one per line; core is always enabled)\n' > "$tmp"
+  local p
+  for p in "${ACTIVE_PROFILES[@]}"; do
+    printf '%s\n' "$p" >> "$tmp"
+  done
+  mv -f "$tmp" "$PROFILES_FILE"
+}
+
+_profiles_csv() {
+  local IFS=','
+  printf '%s' "${ACTIVE_PROFILES[*]}"
+}
+
+_ensure_chezmoi_applied() {
+  ui_section "Dotfiles (chezmoi)"
+  if ! command -v chezmoi >/dev/null 2>&1; then
+    ui_err "chezmoi is not installed in PATH"
+    return 1
+  fi
+
+  local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi/chezmoi.toml"
+  local cfg_tmpl="$REPO_ROOT/home/.chezmoi.toml.tmpl"
+  if [ ! -f "$cfg" ] || [ "$cfg_tmpl" -nt "$cfg" ]; then
+    ui_step "Initialize chezmoi config from $REPO_ROOT"
+    chezmoi init --source="$REPO_ROOT"
+  fi
+
+  ui_step "Apply dotfiles (chezmoi apply)"
+  if [ "$NON_INTERACTIVE" = "true" ]; then
+    chezmoi apply --no-tty --source="$REPO_ROOT"
+  else
+    chezmoi apply --source="$REPO_ROOT"
+  fi
+
+  if [ -f "$HOME/.config/shell/env.sh" ]; then
+    # shellcheck disable=SC1091
+    . "$HOME/.config/shell/env.sh"
+  fi
+}
+
+_chezmoi_doctor() {
+  ui_step "Dotfiles (chezmoi status)"
+  if ! command -v chezmoi >/dev/null 2>&1; then
+    ui_err "chezmoi is not installed"
+    return 1
+  fi
+
+  local out
+  out="$(chezmoi status --source="$REPO_ROOT" 2>&1 || true)"
+  if [ -n "$out" ]; then
+    local line
+    while IFS= read -r line; do
+      [ -n "$line" ] && ui_err "chezmoi drift: $line"
+    done <<< "$out"
+    return 1
+  fi
+  ui_ok "Managed dotfiles match repository"
+  return 0
+}
+
+cmd_profiles() {
+  if ! has_tty; then
+    ui_err "'dotfiles profiles' requires an interactive terminal (use --profiles LIST for non-interactive runs)."
+    return 1
+  fi
+
+  ui_section "Select Profiles"
+  ui_info "Current profiles: ${ACTIVE_PROFILES[*]}"
+
+  local optional_profiles=(dev gaming cc gnome)
+  local selected_optional=() item
+
+  if has_gum; then
+    local preselected=() p
+    for p in "${optional_profiles[@]}"; do
+      profile_active "$p" && preselected+=("$p")
+    done
+    local gum_args=(choose --no-limit --header "Toggle optional profiles ('core' is always enabled)")
+    if [ "${#preselected[@]}" -gt 0 ]; then
+      local IFS=','
+      gum_args+=(--selected "${preselected[*]}")
+    fi
+    while IFS= read -r item; do
+      [ -n "$item" ] && selected_optional+=("$item")
+    done < <(gum "${gum_args[@]}" "${optional_profiles[@]}" || true)
+  else
+    while IFS= read -r item; do
+      [ -n "$item" ] && selected_optional+=("$item")
+    done < <(ui_choose_multi "Toggle optional profiles ('core' is always enabled)" "${optional_profiles[@]}")
+  fi
+
+  ACTIVE_PROFILES=(core)
+  for item in "${selected_optional[@]}"; do
+    if _is_valid_profile "$item" && ! profile_active "$item"; then
+      ACTIVE_PROFILES+=("$item")
+    fi
+  done
+
+  _save_profiles
+
+  if profile_active dev; then
+    local default_docker="yes"
+    [ "$ENABLE_DOCKER" = "false" ] && default_docker="no"
+    if ui_confirm "Enable docker.service at boot when systemd is available?" "$default_docker"; then
+      ENABLE_DOCKER="true"
+    else
+      ENABLE_DOCKER="false"
+    fi
+    _save_config
+  fi
+
+  ui_ok "Saved profiles to $PROFILES_FILE: ${ACTIVE_PROFILES[*]}"
+}
+
+cmd_sync() {
+  # Persist first-run profiles when none exist yet and running interactively,
+  # or when --profiles was explicitly passed without an existing profiles file.
+  if [ ! -f "$PROFILES_FILE" ]; then
+    _save_profiles
+    _save_config
+  fi
+
+  ui_info "Active profiles: ${ACTIVE_PROFILES[*]}"
+
+  local succeeded=() failed=() skipped=()
+
+  _run_step() {
+    local name="$1" fn="$2"
+    if "$fn"; then
+      succeeded+=("$name")
+    else
+      failed+=("$name")
+    fi
+  }
+
+  _run_step "system" system_sync
+  _run_step "chezmoi" _ensure_chezmoi_applied
+  _run_step "brew" brew_sync
+
+  if profile_active dev; then
+    _run_step "mise" mise_sync
+  else
+    skipped+=("mise")
+  fi
+
+  _run_step "apps" apps_sync
+
+  if [ "$SKIP_FLATPAK" = "true" ]; then
+    skipped+=("flatpak")
+  else
+    _run_step "flatpak" flatpak_sync
+  fi
+
+  if ! profile_active gnome || [ "$SKIP_GNOME" = "true" ]; then
+    skipped+=("gnome")
+  else
+    _run_step "gnome" gnome_sync
+  fi
+
+  ui_section "Sync Summary"
+  ui_info "Profiles: ${ACTIVE_PROFILES[*]}"
+  [ "${#succeeded[@]}" -gt 0 ] && ui_ok "Succeeded: ${succeeded[*]}"
+  [ "${#skipped[@]}" -gt 0 ] && ui_info "Skipped: ${skipped[*]}"
+  if [ "${#failed[@]}" -gt 0 ]; then
+    ui_err "Failed: ${failed[*]}"
+    return 1
+  fi
+  return 0
+}
+
+cmd_doctor() {
+  ui_section "Dotfiles Doctor (${ACTIVE_PROFILES[*]})"
+  local failed=0
+
+  _chezmoi_doctor || failed=1
+  system_doctor   || failed=1
+  brew_doctor     || failed=1
+  mise_doctor     || failed=1
+  apps_doctor     || failed=1
+  flatpak_doctor  || failed=1
+  gnome_doctor    || failed=1
+
+  ui_section "Doctor Summary"
+  if [ "$failed" -eq 0 ]; then
+    ui_ok "No drift detected for profiles: ${ACTIVE_PROFILES[*]}"
+    return 0
+  fi
+  ui_err "Issues detected (see details above)"
+  return 1
+}
+
+cmd_prune() {
+  if ! has_tty || [ "$NON_INTERACTIVE" = "true" ]; then
+    ui_err "'dotfiles prune' is strictly interactive and requires a TTY."
+    return 1
+  fi
+
+  ui_section "Dotfiles Prune (${ACTIVE_PROFILES[*]})"
+  ui_info "Only explicitly selected extras will be removed. Unmanaged system packages are never touched."
+
+  local failed=0
+  brew_prune    || failed=1
+  mise_prune    || failed=1
+  flatpak_prune || failed=1
+  gnome_prune   || failed=1
+
+  return "$failed"
+}
+
+cmd_menu() {
+  if ! has_tty; then
+    usage
+    return 1
+  fi
+
+  while true; do
+    ui_section "dotfiles (${ACTIVE_PROFILES[*]})"
+    local choice=""
+    if has_gum; then
+      choice="$(gum choose \
+        --header "Active profiles: $(_profiles_csv)" \
+        "Profiles" \
+        "Sync" \
+        "Doctor" \
+        "Prune" \
+        "Exit" || echo "Exit")"
+    else
+      printf '\n  1) Profiles\n  2) Sync\n  3) Doctor\n  4) Prune\n  5) Exit\n' >&2
+      printf 'Select action [1-5]: ' >&2
+      local num=""
+      read -r num || break
+      case "$num" in
+        1) choice="Profiles" ;;
+        2) choice="Sync" ;;
+        3) choice="Doctor" ;;
+        4) choice="Prune" ;;
+        *) choice="Exit" ;;
+      esac
+    fi
+
+    case "$choice" in
+      Profiles) cmd_profiles || true ;;
+      Sync)     cmd_sync || true ;;
+      Doctor)   cmd_doctor || true ;;
+      Prune)    cmd_prune || true ;;
+      Exit|"")  break ;;
+    esac
+  done
+}
+
+# --- CLI Argument Parsing -----------------------------------------------------
+
+SUBCOMMAND=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    profiles|sync|doctor|prune|menu)
+      if [ -n "$SUBCOMMAND" ]; then
+        ui_err "Multiple subcommands specified: '$SUBCOMMAND' and '$1'"
+        exit 2
+      fi
+      SUBCOMMAND="$1"
+      shift
+      ;;
+    --profiles)
+      if [ $# -lt 2 ]; then
+        ui_err "--profiles requires a comma-separated list"
+        exit 2
+      fi
+      CLI_PROFILES="$2"
+      shift 2
+      ;;
+    --profiles=*)
+      CLI_PROFILES="${1#--profiles=}"
+      shift
+      ;;
+    --yes|-y)
+      NON_INTERACTIVE="true"
+      shift
+      ;;
+    --skip-flatpak)
+      SKIP_FLATPAK="true"
+      shift
+      ;;
+    --skip-gnome)
+      SKIP_GNOME="true"
+      shift
+      ;;
+    --skip-desktop-apps)
+      SKIP_DESKTOP_APPS="true"
+      shift
+      ;;
+    --strict)
+      DOCTOR_STRICT="true"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      ui_err "Unknown argument: $1"
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+_load_profiles
+
+case "${SUBCOMMAND:-menu}" in
+  menu)     cmd_menu ;;
+  profiles) cmd_profiles ;;
+  sync)     cmd_sync ;;
+  doctor)   cmd_doctor ;;
+  prune)    cmd_prune ;;
+esac

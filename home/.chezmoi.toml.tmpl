@@ -1,38 +1,8 @@
-{{- $isGnome := or (contains "GNOME" (env "XDG_CURRENT_DESKTOP")) (ne (lookPath "gnome-shell") "") -}}
-
-{{- $installSystem := promptBoolOnce . "install_system" "Install base system packages & enable services (requires sudo)" true -}}
-{{- $enableDocker := false -}}
-{{- if $installSystem -}}
-{{-   $enableDocker = promptBoolOnce . "enable_docker" "Enable Docker daemon at boot (docker.service)" true -}}
-{{- end -}}
-{{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
-{{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
-{{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, opencode, agent skills)" $manageBrew -}}
-{{- $applyGnome := false -}}
-{{- if $isGnome -}}
-{{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}
-{{- end -}}
-{{- $installFlatpaks := promptBoolOnce . "install_flatpaks" "Install Flatpak GUI apps from packages/flatpaks.txt" true -}}
-{{- $installGaming := false -}}
-{{- if $installFlatpaks -}}
-{{-   $installGaming = promptBoolOnce . "install_gaming" "Install optional gaming/streaming Flatpak apps from packages/flatpaks-gaming.txt" false -}}
-{{- end -}}
-
 sourceDir = {{ .chezmoi.workingTree | quote }}
-{{ if or $manageBrew (ne (lookPath "delta") "") }}
+
 [diff]
   pager = "delta"
-{{ end }}
+
 [merge]
   command = "nvim"
   args = ["-d", "{{ "{{ .Destination }}" }}", "{{ "{{ .Source }}" }}", "{{ "{{ .Target }}" }}"]
-
-[data]
-  install_system = {{ $installSystem }}
-  enable_docker = {{ $enableDocker }}
-  generate_ssh_keys = {{ $generateSshKeys }}
-  manage_brew = {{ $manageBrew }}
-  manage_toolchains = {{ $manageToolchains }}
-  apply_gnome = {{ $applyGnome }}
-  install_flatpaks = {{ $installFlatpaks }}
-  install_gaming = {{ $installGaming }}

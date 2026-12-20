@@ -1,89 +1,106 @@
 # dotfiles
 
-Personal Linux dotfiles and distro-agnostic machine setup managed with [chezmoi](https://www.chezmoi.io/).
+Personal Linux dotfiles and hardware-agnostic, profile-based machine setup managed with [chezmoi](https://www.chezmoi.io/) and `bin/dotfiles`.
 
 ## Layout
 
-- `home/` — Managed `$HOME` dotfiles, external repos (`.chezmoiexternal.toml`), and chezmoi lifecycle scripts (`.chezmoiroot`).
-- `packages/` — Declarative package manifests:
-  - `Brewfile` — Distro-agnostic CLI tools, runtime managers (`mise`, `uv`, `pnpm`), and Nerd Fonts (Homebrew / Linuxbrew).
-  - `flatpaks.txt` — Core GUI applications from Flathub (grouped into verified vs community-maintained).
-  - `flatpaks-gaming.txt` — Optional gaming/streaming Flatpak applications (install-only, behind `install_gaming`).
-  - `gnome-extensions.txt` — Portable GNOME Shell extensions (Ubuntu-bundled extensions map to vanilla equivalents on non-Ubuntu distros).
-- `desktop/gnome/dconf/` — Curated, distro-portable GNOME `dconf` subtrees.
-- `scripts/` — Shared helpers used by lifecycle scripts (`ui.sh` for section headers and visual dividers).
+- `bin/dotfiles` — Profile-driven CLI and `gum`-powered TUI (`profiles`, `sync`, `doctor`, `prune`), symlinked into `~/.local/bin/dotfiles`.
+- `home/` — Pure `$HOME` dotfiles, templates, and `.chezmoiexternal.toml` (`.chezmoiroot`). `chezmoi apply` has zero package-install side effects.
+- `packages/` — Declarative per-profile package manifests:
+  - `brew/` — Distro-agnostic CLI tools and Nerd Fonts (`core.Brewfile`, `dev.Brewfile`) via Homebrew (Linuxbrew).
+  - `mise/` — Development runtimes and CLIs (`dev.toml`, synced to `~/.config/mise/conf.d/dev.toml`).
+  - `flatpak/` — GUI applications from Flathub (`core.txt`, `dev.txt`, `gaming.txt`, `cc.txt`).
+  - `gnome/` — Portable GNOME Shell extensions (`extensions.txt`).
+- `desktop/gnome/dconf/` — Curated, hardware-agnostic GNOME `dconf` subtrees.
+- `scripts/` — Shared UI helpers (`ui.sh`) and idempotent convergence modules (`scripts/lib/*.sh`).
 - `tests/` — Ephemeral Docker E2E bootstrap test runner (`e2e.sh`).
+
+## Profiles
+
+Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core` is always enabled). Optional settings (such as `ENABLE_DOCKER=true|false`) live in `~/.config/dotfiles/config`.
+
+| Profile | Included |
+| --- | --- |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, Ghostty (best-effort), `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Hermes Agent + Desktop, core Flatpaks |
+| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
+| `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
+| `cc` | Content creation Flatpaks (`OBS Studio`) |
+| `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), curated `dconf` settings |
 
 ## Bootstrap on a Fresh Linux Distro
 
-Install `chezmoi` into `~/.local/bin` and apply the setup in a single command:
+1. Install `chezmoi` into `~/.local/bin` and clone this repository:
 
 ```sh
-sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin" init --apply carlosreyesdev
+sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin" init carlosreyesdev
+```
+
+2. Launch the interactive setup menu (select profiles and run **Sync**):
+
+```sh
+~/.local/share/chezmoi/bin/dotfiles
+```
+
+Or run non-interactively:
+
+```sh
+~/.local/share/chezmoi/bin/dotfiles sync --profiles core,dev,gnome --yes
 ```
 
 *(To push changes back from a new machine, upload the generated `~/.ssh/id_ed25519_github_personal.pub` key to GitHub and switch the repo remote to `ssh://github-personal/carlosreyesdev/dotfiles.git`.)*
 
-During `chezmoi init`, you will be prompted once for machine-level toggles (saved to `~/.config/chezmoi/chezmoi.toml`) in the same order they execute:
+## Sync Order
 
-- `install_system` — Install base system packages (`apt`/`dnf`/`pacman`), Docker and Tailscale (official install scripts on `apt`/`dnf`, native packages on `pacman`), enable `tailscaled`, and set `zsh` as default shell.
-- `enable_docker` — Enable `docker.service` at boot (when `install_system = true`).
-- `generate_ssh_keys` — Generate missing `ed25519` SSH keys (`github_personal`, `gitlab_personal`) without overwriting existing keys.
-- `manage_brew` — Install Homebrew (Linuxbrew) if missing, apply `packages/Brewfile`, and rebuild the `bat` theme cache.
-- `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global agent skills (`find-skills`, `find-docs`), `rustup`, and OpenCode CLI (v2).
-- `apply_gnome` — Install GNOME extensions (`gext`) and load curated `dconf` settings (when GNOME is detected via `XDG_CURRENT_DESKTOP` or `gnome-shell`).
-- `install_flatpaks` — Install core GUI apps from `packages/flatpaks.txt`.
-- `install_gaming` — Install optional gaming/streaming Flatpaks from `packages/flatpaks-gaming.txt` (default `false`; install-only, no overrides or app configs).
+`dotfiles sync` converges state in strict order so prerequisites are ready before downstream steps:
 
-## Execution Order
+1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Ghostty (best-effort), Docker (`dev`), and default `zsh` shell.
+2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
+3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
+4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + OpenCode v2.
+5. **`apps`** — Hermes Agent + Desktop (`core`), interactive `ed25519` SSH keys and global agent skills (`dev`).
+6. **`flatpak`** — Flathub `--user` remote and active profile Flatpak apps.
+7. **`gnome`** (`gnome`) — `gext`, GNOME extensions, and curated `dconf` settings when GNOME + DBus are active.
 
-Lifecycle scripts are grouped so interactive / `sudo` steps run first and unattended downloads run last:
+## Day-to-Day Usage
 
-1. **Before dotfiles (`sudo` + interactive):** `10-system` → `20-ssh-keys`
-2. **Apply dotfiles & externals:** `$HOME` configs (including `~/.config/shell/env.sh`) and `~/.antidote` via `.chezmoiexternal.toml`
-3. **After dotfiles (unattended, sourcing `~/.config/shell/env.sh`):** `30-brew` → `35-bat-cache` → `40-toolchains` → `50-gnome` → `60-flatpaks`
+```sh
+dotfiles                # Open interactive TUI (Profiles, Sync, Doctor, Prune)
+dotfiles profiles       # Toggle active profiles
+dotfiles sync           # Converge system, dotfiles, and packages
+dotfiles doctor         # Read-only check for missing items, drift, and extras
+dotfiles prune          # Interactively uninstall selected undeclared extras
 
-## Manual / Distro-Specific Extras
-
-A few tools depend on external PPAs, Copr repos, or manual builds on non-Arch distros and are intentionally left out of automated package scripts:
-
-- **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty` and `~/.config/xdg-terminals.list` are already managed). On GNOME distros, install `xdg-terminal-exec` for default terminal resolution and `nautilus-python` to enable Ghostty's "Open in Ghostty" context menu in Files.
-- **Shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is managed across all machines (binds `<Super>c` and `Menu` to Hermes Desktop `com.nousresearch.hermes.desktop`).
+chezmoi status          # See pending dotfile changes
+chezmoi diff            # Preview dotfile changes
+chezmoi apply           # Apply dotfiles only (fast, no package installs)
+chezmoi re-add          # Pull local dotfile edits back into the repo
+```
 
 ## Local Secrets & Exclusions
 
 The following files are intentionally **excluded** from git/chezmoi:
 
+- `~/.config/dotfiles/profiles` and `~/.config/dotfiles/config` — Machine-local active profiles and toggles.
 - `~/.config/shell/secrets.sh` — Local API keys (e.g. `FIRECRAWL_API_KEY`), sourced automatically by `~/.config/shell/env.sh` if present.
-- `~/.config/git/local.gitconfig` (and any work-specific `*.gitconfig` files it includes) — Machine/work-specific Git overrides (e.g. employer `includeIf` rules), included automatically at the end of `~/.config/git/config` (which sets personal defaults and includes `delta.gitconfig`).
+- `~/.config/git/local.gitconfig` (and any work-specific `*.gitconfig` files it includes) — Machine/work-specific Git overrides.
 - `~/.ssh/config.local` — Machine/work-specific SSH hosts, included automatically at the top of `~/.ssh/config` if present.
 - `~/.ssh/id_*` — Private SSH keys.
 - `~/.config/opencode/service.json` — Contains local service password/hostname.
 - `~/.config/gita/` — Machine/work-specific repository paths.
 
-## Day-to-Day Usage
-
-```sh
-chezmoi status          # See pending changes
-chezmoi diff            # Preview changes before applying
-chezmoi apply           # Apply dotfiles and run updated lifecycle scripts
-chezmoi add <file>      # Track a new dotfile
-chezmoi re-add          # Pull local edits back into the repo
-chezmoi upgrade         # Update the chezmoi binary itself
-```
-
 ## Testing
 
-Test the full CLI/toolchain bootstrap end-to-end in an ephemeral Docker container (repo mounted read-only, host untouched):
+Test the full CLI/toolchain bootstrap end-to-end in ephemeral Docker containers (repo mounted read-only, host untouched):
 
 ```sh
-./tests/e2e.sh ubuntu         # Interactive bootstrap + drops into zsh (ubuntu, debian, fedora, arch)
-./tests/e2e.sh fedora --ci    # Non-interactive bootstrap + idempotency check + smoke tests
-./tests/e2e.sh all --ci       # Run CI checks sequentially across all supported distros
-./tests/e2e.sh ubuntu --cache # Reuse a per-distro Docker volume for /home/linuxbrew
-./tests/e2e.sh --clean-cache  # Remove cached Docker volumes
+./tests/e2e.sh ubuntu              # Interactive TUI + drops into zsh (ubuntu, debian, fedora, arch)
+./tests/e2e.sh fedora --ci         # Non-interactive core,dev sync (x2) + strict doctor + smoke checks
+./tests/e2e.sh ubuntu --core-only  # Verify standalone core profile without dev
+./tests/e2e.sh all --ci            # Run CI checks sequentially across all supported distros
+./tests/e2e.sh ubuntu --cache      # Reuse a per-distro Docker volume for /home/linuxbrew
+./tests/e2e.sh --clean-cache       # Remove cached Docker volumes
 ```
 
-*(Note: Docker tests skip `50-gnome` and `60-flatpaks`; use a KVM VM with snapshots to test desktop GNOME settings and Flatpaks end-to-end.)*
+*(Note: Docker tests pass `--skip-flatpak --skip-gnome --skip-desktop-apps`; use a KVM VM with snapshots to test desktop GNOME settings, Flatpaks, and Hermes Desktop end-to-end.)*
 
 You can also run the same `--ci` matrix on demand from GitHub Actions via the **E2E Bootstrap** (`workflow_dispatch`) workflow.

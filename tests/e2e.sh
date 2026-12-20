@@ -10,13 +10,14 @@ ALL_DISTROS=(ubuntu debian fedora arch)
 usage() {
   cat <<'EOF'
 Usage:
-  ./tests/e2e.sh <ubuntu|debian|fedora|arch|all> [--ci] [--cache]
+  ./tests/e2e.sh <ubuntu|debian|fedora|arch|all> [--ci] [--core-only] [--cache]
   ./tests/e2e.sh --clean-cache
 
 Modes:
-  (default)       Interactive: prompts for chezmoi init toggles and drops into zsh -l.
-  --ci            Non-interactive: applies defaults (with install_flatpaks=false),
-                  re-runs `chezmoi apply` for idempotency, and runs smoke checks.
+  (default)       Interactive: launches `dotfiles` TUI and drops into zsh -l.
+  --ci            Non-interactive: runs `dotfiles sync` twice (idempotency check),
+                  `dotfiles doctor --strict`, and smoke checks.
+  --core-only     Test only the `core` profile instead of `core,dev` (implies --ci).
   --cache         Reuse a per-distro Docker volume for /home/linuxbrew across runs.
   --clean-cache   Remove cached Docker volumes created by --cache.
 EOF
@@ -38,6 +39,7 @@ image_for_distro() {
 run_in_container() {
   local distro="$1"
   local mode="$2"
+  local profiles="$3"
 
   echo "[e2e:$distro] Installing container prerequisites..."
   case "$distro" in
@@ -79,11 +81,12 @@ run_in_container() {
   fi
 
   exec sudo -u tester -H env LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 \
-    bash /dotfiles/tests/e2e.sh --as-user "$distro" "$mode"
+    bash /dotfiles/tests/e2e.sh --as-user "$distro" "$mode" "$profiles"
 }
 
 run_smoke_checks() {
   local distro="$1"
+  local profiles="$2"
   local chezmoi_bin="$HOME/.local/bin/chezmoi"
 
   # shellcheck disable=SC1091
@@ -100,16 +103,38 @@ run_smoke_checks() {
       ;;
   esac
 
-  echo "[e2e:$distro] Verifying installed commands..."
+  echo "[e2e:$distro] Verifying installed commands (${profiles})..."
   local required_cmds=(
-    zsh git ssh-keygen docker tailscale flatpak
-    brew mise uv pnpm pnx
-    atuin bat btop eza fastfetch fd fzf glow nvim rg starship tree-sitter zoxide
-    gh delta gita lazydocker lazygit
-    node go java python3
-    rustup cargo opencode
+    dotfiles zsh git ssh-keygen tailscale flatpak
+    brew gum uv
+    atuin bat btop eza fastfetch fd fzf glow nvim rg starship tree-sitter zoxide delta
   )
-  local missing_cmds=()
+  local required_paths=(
+    "$HOME/.local/bin/dotfiles"
+    "$HOME/.zshrc"
+    "$HOME/.config/git/config"
+    "$HOME/.config/git/delta.gitconfig"
+    "$HOME/.ssh/config"
+    "$HOME/.config/shell/env.sh"
+    "$HOME/.antidote/antidote.zsh"
+  )
+
+  case ",$profiles," in
+    *,dev,*)
+      required_cmds+=(
+        docker mise pnpm pnx
+        gh gita lazydocker lazygit
+        node go java python3 rustc cargo opencode
+      )
+      required_paths+=(
+        "$HOME/.config/mise/conf.d/dev.toml"
+        "$HOME/.agents/skills/find-skills"
+        "$HOME/.agents/skills/find-docs"
+      )
+      ;;
+  esac
+
+  local missing_cmds=() cmd
   for cmd in "${required_cmds[@]}"; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       missing_cmds+=("$cmd")
@@ -121,17 +146,7 @@ run_smoke_checks() {
   fi
 
   echo "[e2e:$distro] Verifying managed dotfiles and externals..."
-  local required_paths=(
-    "$HOME/.zshrc"
-    "$HOME/.config/git/config"
-    "$HOME/.config/git/delta.gitconfig"
-    "$HOME/.ssh/config"
-    "$HOME/.config/shell/env.sh"
-    "$HOME/.antidote/antidote.zsh"
-    "$HOME/.agents/skills/find-skills"
-    "$HOME/.agents/skills/find-docs"
-  )
-  local missing_paths=()
+  local missing_paths=() path
   for path in "${required_paths[@]}"; do
     if [ ! -e "$path" ]; then
       missing_paths+=("$path")
@@ -145,40 +160,49 @@ run_smoke_checks() {
   echo "[e2e:$distro] Verifying interactive zsh startup (antidote + plugins)..."
   zsh -ic 'exit 0'
 
-  echo "[e2e:$distro] Verifying clean chezmoi status (excluding scripts)..."
+  echo "[e2e:$distro] Verifying dotfiles doctor (--strict)..."
+  dotfiles doctor --strict --profiles "$profiles" --skip-flatpak --skip-gnome --skip-desktop-apps
+
+  echo "[e2e:$distro] Verifying clean chezmoi status..."
   local status_out
-  status_out="$("$chezmoi_bin" status --exclude=scripts)"
+  status_out="$("$chezmoi_bin" status --source=/dotfiles)"
   if [ -n "$status_out" ]; then
     echo "[e2e:$distro] FAIL: unexpected chezmoi drift after apply:" >&2
     echo "$status_out" >&2
     return 1
   fi
 
-  echo "[e2e:$distro] All checks passed!"
+  echo "[e2e:$distro] All checks passed (${profiles})!"
 }
 
 run_as_user() {
   local distro="$1"
   local mode="$2"
-  local chezmoi_bin="$HOME/.local/bin/chezmoi"
+  local profiles="$3"
 
   echo "[e2e:$distro] Installing chezmoi into ~/.local/bin..."
   sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin"
 
   if [ "$mode" = "ci" ]; then
-    echo "[e2e:$distro] Running non-interactive chezmoi init --apply..."
-    "$chezmoi_bin" init --apply \
-      --no-tty \
-      --source=/dotfiles \
-      --promptDefaults \
-      --promptBool "Install Flatpak GUI apps from packages/flatpaks.txt=false"
+    echo "[e2e:$distro] Running first dotfiles sync (--profiles ${profiles})..."
+    /dotfiles/bin/dotfiles sync \
+      --profiles "$profiles" \
+      --yes \
+      --skip-flatpak \
+      --skip-gnome \
+      --skip-desktop-apps
 
-    echo "[e2e:$distro] Running second chezmoi apply (idempotency check)..."
-    "$chezmoi_bin" apply --no-tty
+    echo "[e2e:$distro] Running second dotfiles sync (idempotency check)..."
+    /dotfiles/bin/dotfiles sync \
+      --profiles "$profiles" \
+      --yes \
+      --skip-flatpak \
+      --skip-gnome \
+      --skip-desktop-apps
 
-    run_smoke_checks "$distro"
+    run_smoke_checks "$distro" "$profiles"
   else
-    "$chezmoi_bin" init --apply --source=/dotfiles
+    /dotfiles/bin/dotfiles
     if command -v zsh >/dev/null 2>&1; then
       exec zsh -l
     else
@@ -190,8 +214,9 @@ run_as_user() {
 run_distro_host() {
   local distro="$1"
   local mode="$2"
-  local use_cache="$3"
-  local repo_root="$4"
+  local profiles="$3"
+  local use_cache="$4"
+  local repo_root="$5"
 
   local image
   image="$(image_for_distro "$distro")"
@@ -205,9 +230,9 @@ run_distro_host() {
   fi
   docker_args+=(-v "${repo_root}:/dotfiles:ro")
 
-  echo "[e2e] Starting ${distro} (${image}) in ${mode} mode..."
+  echo "[e2e] Starting ${distro} (${image}) in ${mode} mode (profiles: ${profiles})..."
   docker "${docker_args[@]}" "$image" \
-    bash /dotfiles/tests/e2e.sh --in-container "$distro" "$mode"
+    bash /dotfiles/tests/e2e.sh --in-container "$distro" "$mode" "$profiles"
 }
 
 clean_cache() {
@@ -223,11 +248,11 @@ clean_cache() {
 # Internal container entrypoints
 case "${1:-}" in
   --in-container)
-    run_in_container "$2" "$3"
+    run_in_container "$2" "$3" "$4"
     exit 0
     ;;
   --as-user)
-    run_as_user "$2" "$3"
+    run_as_user "$2" "$3" "$4"
     exit 0
     ;;
 esac
@@ -240,6 +265,7 @@ fi
 
 target=""
 mode="interactive"
+profiles="core,dev"
 use_cache="false"
 do_clean="false"
 
@@ -251,6 +277,10 @@ for arg in "$@"; do
       ;;
     --ci)
       mode="ci"
+      ;;
+    --core-only)
+      mode="ci"
+      profiles="core"
       ;;
     --cache)
       use_cache="true"
@@ -298,8 +328,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 if [ "$target" = "all" ]; then
   for d in "${ALL_DISTROS[@]}"; do
-    run_distro_host "$d" "$mode" "$use_cache" "$REPO_ROOT"
+    run_distro_host "$d" "$mode" "$profiles" "$use_cache" "$REPO_ROOT"
   done
 else
-  run_distro_host "$target" "$mode" "$use_cache" "$REPO_ROOT"
+  run_distro_host "$target" "$mode" "$profiles" "$use_cache" "$REPO_ROOT"
 fi

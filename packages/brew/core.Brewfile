@@ -1,10 +1,8 @@
-# Distro-agnostic CLI tools, toolchains, and fonts managed via Homebrew (Linuxbrew).
-# Applied automatically by chezmoi when this file changes.
+# Core distro-agnostic CLI tools and Nerd Fonts managed via Homebrew (Linuxbrew).
 
-# Runtime & package managers
-brew "mise"
+# TUI & Python tool runner (uv also powers gext in the gnome profile)
+brew "gum"
 brew "uv"
-brew "pnpm"
 
 # Shell & terminal essentials
 brew "atuin"
@@ -21,12 +19,8 @@ brew "starship"
 brew "tree-sitter-cli"
 brew "zoxide"
 
-# Git, GitHub, and DevOps
-brew "gh"
+# Git diffing (used by git/config and chezmoi diff)
 brew "git-delta"
-brew "gita"
-brew "lazydocker"
-brew "lazygit"
 
 # Fonts
 cask "font-fira-code-nerd-font"
