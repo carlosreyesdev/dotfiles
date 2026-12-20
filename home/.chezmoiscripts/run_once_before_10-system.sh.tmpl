@@ -51,9 +51,6 @@ elif command -v pacman >/dev/null 2>&1; then
   sudo pacman -Syu --noconfirm --needed \
     zsh git curl wget ca-certificates gnupg openssh base-devel cmake pkgconf \
     flatpak fontconfig unzip zip ffmpeg docker docker-compose tailscale ghostty
-  {{- if eq .hardware "hp-envy-x360" }}
-  sudo pacman -S --noconfirm --needed keyd
-  {{- end }}
 else
   ui_warn "Unsupported package manager (${DISTRO_FAMILY}); install base packages manually."
 fi
@@ -64,7 +61,11 @@ CURRENT_USER="${USER:-$(id -un)}"
 ui_step "Configure system services and default shell"
 
 if command -v docker >/dev/null 2>&1; then
+  {{- if .enable_docker }}
   sudo systemctl enable --now docker.service 2>/dev/null || true
+  {{- else }}
+  echo "Docker installed (enable_docker=false; leaving docker.service disabled)."
+  {{- end }}
   if getent group docker >/dev/null 2>&1 && ! id -nG "$CURRENT_USER" | grep -qw docker; then
     echo "Adding $CURRENT_USER to docker group (re-login required)..."
     sudo usermod -aG docker "$CURRENT_USER"

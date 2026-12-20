@@ -1,17 +1,10 @@
-{{- $dmiProduct := "" -}}
-{{- if stat "/sys/devices/virtual/dmi/id/product_name" -}}
-{{-   $dmiProduct = trim (include "/sys/devices/virtual/dmi/id/product_name") -}}
-{{- end -}}
-
-{{- $detectedHardware := "generic" -}}
-{{- if eq $dmiProduct "HP Envy x360 2-in-1 Laptop 16-ac0xxx" -}}
-{{-   $detectedHardware = "hp-envy-x360" -}}
-{{- end -}}
-
 {{- $isGnome := or (contains "GNOME" (env "XDG_CURRENT_DESKTOP")) (ne (lookPath "gnome-shell") "") -}}
 
 {{- $installSystem := promptBoolOnce . "install_system" "Install base system packages & enable services (requires sudo)" true -}}
-{{- $hardware := promptStringOnce . "hardware" "Hardware profile (hp-envy-x360 / generic)" $detectedHardware -}}
+{{- $enableDocker := false -}}
+{{- if $installSystem -}}
+{{-   $enableDocker = promptBoolOnce . "enable_docker" "Enable Docker daemon at boot (docker.service)" true -}}
+{{- end -}}
 {{- $generateSshKeys := promptBoolOnce . "generate_ssh_keys" "Generate missing ed25519 SSH keys automatically" true -}}
 {{- $manageBrew := promptBoolOnce . "manage_brew" "Manage CLI tools & fonts with Homebrew (packages/Brewfile)" true -}}
 {{- $manageToolchains := promptBoolOnce . "manage_toolchains" "Manage language runtimes & dev toolchains (mise, rustup, opencode, agent skills)" $manageBrew -}}
@@ -20,6 +13,10 @@
 {{-   $applyGnome = promptBoolOnce . "apply_gnome" "Install GNOME extensions and apply curated dconf settings" true -}}
 {{- end -}}
 {{- $installFlatpaks := promptBoolOnce . "install_flatpaks" "Install Flatpak GUI apps from packages/flatpaks.txt" true -}}
+{{- $installGaming := false -}}
+{{- if $installFlatpaks -}}
+{{-   $installGaming = promptBoolOnce . "install_gaming" "Install optional gaming/streaming Flatpak apps from packages/flatpaks-gaming.txt" false -}}
+{{- end -}}
 
 sourceDir = {{ .chezmoi.workingTree | quote }}
 {{ if or $manageBrew (ne (lookPath "delta") "") }}
@@ -32,9 +29,10 @@ sourceDir = {{ .chezmoi.workingTree | quote }}
 
 [data]
   install_system = {{ $installSystem }}
-  hardware = {{ $hardware | quote }}
+  enable_docker = {{ $enableDocker }}
   generate_ssh_keys = {{ $generateSshKeys }}
   manage_brew = {{ $manageBrew }}
   manage_toolchains = {{ $manageToolchains }}
   apply_gnome = {{ $applyGnome }}
   install_flatpaks = {{ $installFlatpaks }}
+  install_gaming = {{ $installGaming }}

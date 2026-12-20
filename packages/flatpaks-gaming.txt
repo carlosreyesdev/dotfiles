@@ -1,0 +1,8 @@
+# Optional gaming and streaming GUI applications installed from Flathub.
+# Applied when `install_flatpaks = true` and `install_gaming = true` in chezmoi config.
+# Install-only: app configs, scenes, profiles, and Flatpak overrides stay local.
+
+com.heroicgameslauncher.hgl
+com.obsproject.Studio
+com.valvesoftware.Steam
+org.prismlauncher.PrismLauncher

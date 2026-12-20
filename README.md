@@ -7,9 +7,9 @@ Personal Linux dotfiles and distro-agnostic machine setup managed with [chezmoi]
 - `home/` — Managed `$HOME` dotfiles, external repos (`.chezmoiexternal.toml`), and chezmoi lifecycle scripts (`.chezmoiroot`).
 - `packages/` — Declarative package manifests:
   - `Brewfile` — Distro-agnostic CLI tools, runtime managers (`mise`, `uv`, `pnpm`), and Nerd Fonts (Homebrew / Linuxbrew).
-  - `flatpaks.txt` — GUI applications from Flathub (grouped into verified vs community-maintained).
+  - `flatpaks.txt` — Core GUI applications from Flathub (grouped into verified vs community-maintained).
+  - `flatpaks-gaming.txt` — Optional gaming/streaming Flatpak applications (install-only, behind `install_gaming`).
   - `gnome-extensions.txt` — Portable GNOME Shell extensions (Ubuntu-bundled extensions map to vanilla equivalents on non-Ubuntu distros).
-- `hardware/hp-envy-x360/` — Hardware-specific configs (`keyd`, `nbfc`) applied **only** when DMI product name matches `HP Envy x360 2-in-1 Laptop 16-ac0xxx`.
 - `desktop/gnome/dconf/` — Curated, distro-portable GNOME `dconf` subtrees.
 - `scripts/` — Shared helpers used by lifecycle scripts (`ui.sh` for section headers and visual dividers).
 - `tests/` — Ephemeral Docker E2E bootstrap test runner (`e2e.sh`).
@@ -26,19 +26,20 @@ sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b "$HOME/.local/bin" init --app
 
 During `chezmoi init`, you will be prompted once for machine-level toggles (saved to `~/.config/chezmoi/chezmoi.toml`) in the same order they execute:
 
-- `install_system` — Install base system packages (`apt`/`dnf`/`pacman`), Docker and Tailscale (official install scripts on `apt`/`dnf`, native packages on `pacman`), enable `docker`/`tailscaled`, set `zsh` as default shell, and apply hardware configs.
-- `hardware` — Auto-detected from `/sys/devices/virtual/dmi/id/product_name` (`hp-envy-x360` or `generic`).
+- `install_system` — Install base system packages (`apt`/`dnf`/`pacman`), Docker and Tailscale (official install scripts on `apt`/`dnf`, native packages on `pacman`), enable `tailscaled`, and set `zsh` as default shell.
+- `enable_docker` — Enable `docker.service` at boot (when `install_system = true`).
 - `generate_ssh_keys` — Generate missing `ed25519` SSH keys (`github_personal`, `gitlab_personal`) without overwriting existing keys.
 - `manage_brew` — Install Homebrew (Linuxbrew) if missing, apply `packages/Brewfile`, and rebuild the `bat` theme cache.
 - `manage_toolchains` — Install runtimes (`node`, `go`, `java`, `python`) via `mise`, global agent skills (`find-skills`, `find-docs`), `rustup`, and OpenCode CLI (v2).
 - `apply_gnome` — Install GNOME extensions (`gext`) and load curated `dconf` settings (when GNOME is detected via `XDG_CURRENT_DESKTOP` or `gnome-shell`).
-- `install_flatpaks` — Install GUI apps from `packages/flatpaks.txt`.
+- `install_flatpaks` — Install core GUI apps from `packages/flatpaks.txt`.
+- `install_gaming` — Install optional gaming/streaming Flatpaks from `packages/flatpaks-gaming.txt` (default `false`; install-only, no overrides or app configs).
 
 ## Execution Order
 
 Lifecycle scripts are grouped so interactive / `sudo` steps run first and unattended downloads run last:
 
-1. **Before dotfiles (`sudo` + interactive):** `10-system` → `15-hardware-hp-envy-x360` → `20-ssh-keys`
+1. **Before dotfiles (`sudo` + interactive):** `10-system` → `20-ssh-keys`
 2. **Apply dotfiles & externals:** `$HOME` configs (including `~/.config/shell/env.sh`) and `~/.antidote` via `.chezmoiexternal.toml`
 3. **After dotfiles (unattended, sourcing `~/.config/shell/env.sh`):** `30-brew` → `35-bat-cache` → `40-toolchains` → `50-gnome` → `60-flatpaks`
 
@@ -47,8 +48,7 @@ Lifecycle scripts are grouped so interactive / `sudo` steps run first and unatte
 A few tools depend on external PPAs, Copr repos, or manual builds on non-Arch distros and are intentionally left out of automated package scripts:
 
 - **Ghostty** — Installed via `pacman` on Arch; install via your distro's preferred package/repo on Ubuntu or Fedora (`~/.config/ghostty/config.ghostty` and `~/.config/xdg-terminals.list` are already managed). On GNOME distros, install `xdg-terminal-exec` for default terminal resolution and `nautilus-python` to enable Ghostty's "Open in Ghostty" context menu in Files.
-- **`keyd` & `nbfc-linux`** (`hp-envy-x360` only) — `keyd` is installed via `pacman` on Arch; on Ubuntu/Fedora build/install them separately before applying hardware configs.
-- **Shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is managed across all machines (binds `<Super>c` and `Menu` to Hermes Desktop `com.nousresearch.hermes.desktop`; `<Super>c` is also triggered by the Copilot key via `keyd` on `hp-envy-x360`).
+- **Shortcuts (`run-or-raise`)** — `~/.config/run-or-raise/shortcuts.conf` is managed across all machines (binds `<Super>c` and `Menu` to Hermes Desktop `com.nousresearch.hermes.desktop`).
 
 ## Local Secrets & Exclusions
 

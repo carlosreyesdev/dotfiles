@@ -127,7 +127,6 @@ run_smoke_checks() {
     "$HOME/.config/git/delta.gitconfig"
     "$HOME/.ssh/config"
     "$HOME/.config/shell/env.sh"
-    "$HOME/.config/wireplumber/wireplumber.conf.d/51-maonocaster-c2-neo.conf"
     "$HOME/.antidote/antidote.zsh"
     "$HOME/.agents/skills/find-skills"
     "$HOME/.agents/skills/find-docs"
