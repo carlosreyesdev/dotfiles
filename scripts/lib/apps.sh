@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # User-space apps and credentials:
-# - core: Kitty (desktop sessions, official binary installer), Hermes Agent + Desktop
+# - core: Kitty & xdg-terminal-exec (desktop sessions), Hermes Agent + Desktop
 # - dev:  ed25519 SSH keys (interactive) + global agent skills via pnx
 
 KITTY_INSTALL_URL="https://sw.kovidgoyal.net/kitty/installer.sh"
 KITTY_APP_DIR="$HOME/.local/kitty.app"
 KITTY_DESKTOP_FILE="$HOME/.local/share/applications/kitty.desktop"
+
+XDG_TERMINAL_EXEC_VERSION="v0.14.4"
+XDG_TERMINAL_EXEC_URL="https://raw.githubusercontent.com/Vladimir-csp/xdg-terminal-exec/${XDG_TERMINAL_EXEC_VERSION}/xdg-terminal-exec"
+XDG_TERMINAL_EXEC_BIN="$HOME/.local/bin/xdg-terminal-exec"
 
 HERMES_INSTALL_URL="https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
 HERMES_DESKTOP_FILE="$HOME/.local/share/applications/com.nousresearch.hermes.desktop"
@@ -56,17 +60,58 @@ _apps_sync_kitty() {
 
     local src_desktop="$app_dir/share/applications/kitty.desktop"
     if [ -f "$src_desktop" ]; then
-      if [ ! -f "$KITTY_DESKTOP_FILE" ] || ! grep -Fq "Exec=${app_dir}/bin/kitty" "$KITTY_DESKTOP_FILE"; then
+      if [ ! -f "$KITTY_DESKTOP_FILE" ] || ! grep -Fqx "Exec=${app_dir}/bin/kitty --single-instance" "$KITTY_DESKTOP_FILE"; then
         ui_step "Install Kitty desktop entry ($KITTY_DESKTOP_FILE)"
         mkdir -p "$(dirname "$KITTY_DESKTOP_FILE")"
         cp "$src_desktop" "$KITTY_DESKTOP_FILE"
-        sed -i "s|Icon=kitty|Icon=${app_dir}/share/icons/hicolor/256x256/apps/kitty.png|g" "$KITTY_DESKTOP_FILE"
-        sed -i "s|Exec=kitty|Exec=${app_dir}/bin/kitty|g" "$KITTY_DESKTOP_FILE"
+        sed -i "s|^Icon=kitty$|Icon=${app_dir}/share/icons/hicolor/256x256/apps/kitty.png|" "$KITTY_DESKTOP_FILE"
+        sed -i "s|^TryExec=kitty$|TryExec=${app_dir}/bin/kitty|" "$KITTY_DESKTOP_FILE"
+        sed -i "s|^Exec=kitty$|Exec=${app_dir}/bin/kitty --single-instance|" "$KITTY_DESKTOP_FILE"
         if command -v update-desktop-database >/dev/null 2>&1; then
           update-desktop-database "$(dirname "$KITTY_DESKTOP_FILE")" 2>/dev/null || true
         fi
       fi
     fi
+  fi
+
+  return 0
+}
+
+_apps_sync_xdg_terminal_exec() {
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    ui_info "Skipping xdg-terminal-exec (--skip-desktop-apps)."
+    return 0
+  fi
+
+  if ! has_desktop_session; then
+    ui_info "Skipping xdg-terminal-exec (no desktop session detected)."
+    return 0
+  fi
+
+  if [ -x "$XDG_TERMINAL_EXEC_BIN" ]; then
+    ui_ok "xdg-terminal-exec already installed ($XDG_TERMINAL_EXEC_BIN)"
+    return 0
+  fi
+
+  if command -v xdg-terminal-exec >/dev/null 2>&1; then
+    ui_ok "xdg-terminal-exec already installed ($(command -v xdg-terminal-exec))"
+    return 0
+  fi
+
+  ui_step "Install xdg-terminal-exec ${XDG_TERMINAL_EXEC_VERSION} ($XDG_TERMINAL_EXEC_BIN)"
+  mkdir -p "$(dirname "$XDG_TERMINAL_EXEC_BIN")"
+  local tmp_file
+  tmp_file="$(mktemp "${XDG_TERMINAL_EXEC_BIN}.tmp.XXXXXX")" || {
+    ui_err "Failed to create temporary file for xdg-terminal-exec"
+    return 1
+  }
+  if curl -fsSL "$XDG_TERMINAL_EXEC_URL" -o "$tmp_file" && head -n1 "$tmp_file" | grep -q '^#!/bin/sh'; then
+    chmod 755 "$tmp_file"
+    mv -f "$tmp_file" "$XDG_TERMINAL_EXEC_BIN"
+  else
+    rm -f "$tmp_file"
+    ui_err "Failed to download xdg-terminal-exec (${XDG_TERMINAL_EXEC_VERSION})"
+    return 1
   fi
 
   return 0
@@ -198,6 +243,7 @@ apps_sync() {
   local rc=0
 
   _apps_sync_kitty || rc=1
+  _apps_sync_xdg_terminal_exec || rc=1
   _apps_sync_hermes || rc=1
 
   if profile_active dev; then
@@ -219,6 +265,11 @@ apps_doctor() {
         issues=$((issues + 1))
       elif [ -x "$KITTY_APP_DIR/bin/kitty" ] && [ ! -f "$KITTY_DESKTOP_FILE" ]; then
         ui_err "Missing Kitty desktop entry: $KITTY_DESKTOP_FILE"
+        issues=$((issues + 1))
+      fi
+
+      if ! command -v xdg-terminal-exec >/dev/null 2>&1 && [ ! -x "$XDG_TERMINAL_EXEC_BIN" ]; then
+        ui_err "Missing core desktop tool: xdg-terminal-exec"
         issues=$((issues + 1))
       fi
     fi
