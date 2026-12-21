@@ -566,7 +566,7 @@ system_sync() {
         build-essential cmake pkg-config flatpak fontconfig unzip zip xz-utils xdg-utils
       )
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
-        req_pkgs+=(python3-nautilus papirus-icon-theme)
+        req_pkgs+=(python3-nautilus)
       fi
       local missing=() pkg need_libfuse2=false
       for pkg in "${req_pkgs[@]}"; do
@@ -615,7 +615,7 @@ system_sync() {
         cmake pkgconf-pkg-config flatpak fuse-libs fontconfig unzip zip xz xdg-utils
       )
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
-        req_pkgs+=(nautilus-python papirus-icon-theme)
+        req_pkgs+=(nautilus-python)
       fi
       local missing=() pkg
       for pkg in "${req_pkgs[@]}"; do
@@ -659,7 +659,7 @@ system_sync() {
         req_pkgs+=(docker docker-compose)
       fi
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
-        req_pkgs+=(python-nautilus papirus-icon-theme)
+        req_pkgs+=(python-nautilus)
       fi
       local missing=() pkg
       for pkg in "${req_pkgs[@]}"; do
