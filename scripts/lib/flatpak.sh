@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Flatpak GUI applications (--user, Flathub) per active profile.
 
+JUNCTION_FLATPAK_ID="re.sonny.Junction"
+JUNCTION_DESKTOP_FILE="re.sonny.Junction.desktop"
+
 _flatpak_declared_apps() {
   local profile file app
   local seen=""
@@ -19,8 +22,66 @@ _flatpak_declared_apps() {
   done
 }
 
+_flatpak_is_declared() {
+  local target="$1" app found=1
+  while IFS= read -r app; do
+    [ "$app" = "$target" ] && found=0
+  done < <(_flatpak_declared_apps)
+  return "$found"
+}
+
 _flatpak_installed_user_apps() {
   flatpak list --user --app --columns=application 2>/dev/null | sed '/^[[:space:]]*$/d'
+}
+
+# Ensure user/system Flatpak desktop exports are visible to xdg-settings even
+# during an initial bootstrap before logging out and back in.
+_flatpak_with_xdg_data_dirs() {
+  local xdg_dirs="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+  local export_dir="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share"
+  if [ -d /var/lib/flatpak/exports/share ]; then
+    case ":$xdg_dirs:" in
+      *":/var/lib/flatpak/exports/share:"*) ;;
+      *) xdg_dirs="/var/lib/flatpak/exports/share:$xdg_dirs" ;;
+    esac
+  fi
+  case ":$xdg_dirs:" in
+    *":$export_dir:"*) ;;
+    *) xdg_dirs="$export_dir:$xdg_dirs" ;;
+  esac
+  XDG_DATA_DIRS="$xdg_dirs" "$@"
+}
+
+_flatpak_sync_default_browser() {
+  _flatpak_is_declared "$JUNCTION_FLATPAK_ID" || return 0
+
+  if ! has_desktop_session; then
+    ui_info "Skipping default web browser setup (no desktop session detected)."
+    return 0
+  fi
+
+  if ! flatpak info --user "$JUNCTION_FLATPAK_ID" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  if ! command -v xdg-settings >/dev/null 2>&1; then
+    ui_err "xdg-settings is not installed (expected from xdg-utils)"
+    return 1
+  fi
+
+  local check_out
+  check_out="$(_flatpak_with_xdg_data_dirs xdg-settings check default-web-browser "$JUNCTION_DESKTOP_FILE" 2>/dev/null || true)"
+  if [ "$check_out" = "yes" ]; then
+    ui_ok "Default web browser is already Junction ($JUNCTION_DESKTOP_FILE)"
+    return 0
+  fi
+
+  ui_step "Set default web browser to Junction ($JUNCTION_DESKTOP_FILE)"
+  if ! _flatpak_with_xdg_data_dirs xdg-settings set default-web-browser "$JUNCTION_DESKTOP_FILE"; then
+    ui_err "Failed to set default web browser to $JUNCTION_DESKTOP_FILE"
+    return 1
+  fi
+  return 0
 }
 
 flatpak_sync() {
@@ -66,11 +127,14 @@ flatpak_sync() {
     ui_ok "All ${#apps[@]} declared Flatpak apps already installed"
   fi
 
+  local rc=0
+  _flatpak_sync_default_browser || rc=1
+
   if [ "${#failed[@]}" -gt 0 ]; then
     ui_err "Failed Flatpak installs: ${failed[*]}"
-    return 1
+    rc=1
   fi
-  return 0
+  return "$rc"
 }
 
 flatpak_doctor() {
@@ -113,6 +177,23 @@ flatpak_doctor() {
       extras=$((extras + 1))
     fi
   done
+
+  if _flatpak_is_declared "$JUNCTION_FLATPAK_ID" \
+    && flatpak info --user "$JUNCTION_FLATPAK_ID" >/dev/null 2>&1 \
+    && has_desktop_session; then
+    if ! command -v xdg-settings >/dev/null 2>&1; then
+      ui_err "xdg-settings is not installed (cannot verify Junction default web browser)"
+      issues=$((issues + 1))
+    else
+      local check_out current_browser
+      check_out="$(_flatpak_with_xdg_data_dirs xdg-settings check default-web-browser "$JUNCTION_DESKTOP_FILE" 2>/dev/null || true)"
+      if [ "$check_out" != "yes" ]; then
+        current_browser="$(_flatpak_with_xdg_data_dirs xdg-settings get default-web-browser 2>/dev/null || true)"
+        ui_err "Default web browser is '${current_browser:-unset}' (expected $JUNCTION_DESKTOP_FILE)"
+        issues=$((issues + 1))
+      fi
+    fi
+  fi
 
   if [ "$issues" -eq 0 ] && [ "$extras" -eq 0 ]; then
     ui_ok "All ${#declared[@]} Flatpak apps match active profiles"

@@ -80,6 +80,278 @@ _system_sync_udev_rules() {
   return 0
 }
 
+_system_aur_helper() {
+  if command -v paru >/dev/null 2>&1; then
+    echo "paru"
+  elif command -v yay >/dev/null 2>&1; then
+    echo "yay"
+  else
+    return 1
+  fi
+}
+
+_system_browser_arch() {
+  case "$(uname -m)" in
+    x86_64|amd64)  echo "amd64" ;;
+    aarch64|arm64) echo "arm64" ;;
+    *)             echo "unsupported" ;;
+  esac
+}
+
+_system_dnf_repo_exists() {
+  local repo_id="$1" out
+  out="$(dnf repolist --all 2>/dev/null || true)"
+  grep -Eq "^${repo_id}[[:space:]]" <<< "$out"
+}
+
+_system_dnf_enable_repo() {
+  local repo_id="$1" out ver
+  out="$(dnf repolist --enabled 2>/dev/null || true)"
+  if grep -Eq "^${repo_id}[[:space:]]" <<< "$out"; then
+    return 0
+  fi
+  ver="$(dnf --version 2>/dev/null || true)"
+  case "${ver,,}" in
+    *dnf5*)
+      sudo dnf config-manager setopt "${repo_id}.enabled=1"
+      ;;
+    *)
+      sudo dnf config-manager --set-enabled "$repo_id"
+      ;;
+  esac
+}
+
+_system_sync_browsers() {
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    return 0
+  fi
+
+  local pm="$1"
+  local arch
+  arch="$(_system_browser_arch)"
+  if [ "$arch" = "unsupported" ]; then
+    ui_warn "Skipping native browsers (unsupported architecture: $(uname -m))"
+    return 0
+  fi
+
+  local failed=0
+  case "$pm" in
+    apt)
+      local desired=(brave-browser)
+      if [ "$arch" = "amd64" ]; then
+        desired=(google-chrome-stable microsoft-edge-stable brave-browser)
+      fi
+
+      local missing=() pkg
+      for pkg in "${desired[@]}"; do
+        if ! _system_apt_installed "$pkg"; then
+          missing+=("$pkg")
+        fi
+      done
+
+      if [ "${#missing[@]}" -eq 0 ]; then
+        ui_ok "Native browsers already installed (${desired[*]})"
+        return 0
+      fi
+
+      sudo install -d -m 755 /usr/share/keyrings || return 1
+
+      for pkg in "${missing[@]}"; do
+        case "$pkg" in
+          google-chrome-stable)
+            if [ ! -f /etc/apt/sources.list.d/google-chrome.list ] && [ ! -f /etc/apt/sources.list.d/google-chrome.sources ]; then
+              ui_step "Add Google Chrome apt repository"
+              if curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+                | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/google-chrome.gpg; then
+                sudo chmod 644 /usr/share/keyrings/google-chrome.gpg
+                printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main\n' \
+                  | sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
+                sudo chmod 644 /etc/apt/sources.list.d/google-chrome.list
+              else
+                ui_err "Failed to configure Google Chrome apt repository"
+                failed=1
+              fi
+            fi
+            ;;
+          microsoft-edge-stable)
+            if [ ! -f /etc/apt/sources.list.d/microsoft-edge.list ] && [ ! -f /etc/apt/sources.list.d/microsoft-edge.sources ]; then
+              ui_step "Add Microsoft Edge apt repository"
+              if curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+                | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-edge.gpg; then
+                sudo chmod 644 /usr/share/keyrings/microsoft-edge.gpg
+                printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main\n' \
+                  | sudo tee /etc/apt/sources.list.d/microsoft-edge.list >/dev/null
+                sudo chmod 644 /etc/apt/sources.list.d/microsoft-edge.list
+              else
+                ui_err "Failed to configure Microsoft Edge apt repository"
+                failed=1
+              fi
+            fi
+            ;;
+          brave-browser)
+            if [ ! -f /etc/apt/sources.list.d/brave-browser-release.sources ] && [ ! -f /etc/apt/sources.list.d/brave-browser-release.list ]; then
+              ui_step "Add Brave Browser apt repository"
+              if sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+                  https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
+                && sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
+                  https://brave-browser-apt-release.s3.brave.com/brave-browser.sources; then
+                sudo chmod 644 /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+                  /etc/apt/sources.list.d/brave-browser-release.sources
+              else
+                ui_err "Failed to configure Brave Browser apt repository"
+                failed=1
+              fi
+            fi
+            ;;
+        esac
+      done
+
+      [ "$failed" -eq 0 ] || return 1
+
+      ui_step "Install native browsers (${missing[*]})"
+      if ! sudo apt-get update || ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}"; then
+        ui_err "Failed to install native browsers (${missing[*]})"
+        return 1
+      fi
+      ;;
+
+    dnf)
+      local desired=(brave-browser)
+      if [ "$arch" = "amd64" ]; then
+        desired=(google-chrome-stable microsoft-edge-stable brave-browser)
+      fi
+
+      local missing=() pkg
+      for pkg in "${desired[@]}"; do
+        if ! rpm -q "$pkg" >/dev/null 2>&1; then
+          missing+=("$pkg")
+        fi
+      done
+
+      if [ "${#missing[@]}" -eq 0 ]; then
+        ui_ok "Native browsers already installed (${desired[*]})"
+        return 0
+      fi
+
+      for pkg in "${missing[@]}"; do
+        case "$pkg" in
+          google-chrome-stable)
+            if _system_dnf_repo_exists google-chrome; then
+              if ! _system_dnf_enable_repo google-chrome; then
+                ui_err "Failed to enable Google Chrome dnf repository"
+                failed=1
+              fi
+            else
+              ui_step "Add Google Chrome dnf repository"
+              if sudo tee /etc/yum.repos.d/google-chrome.repo >/dev/null <<'EOF'
+[google-chrome]
+name=Google Chrome
+baseurl=https://dl.google.com/linux/chrome/rpm/stable/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://dl.google.com/linux/linux_signing_key.pub
+EOF
+              then
+                sudo chmod 644 /etc/yum.repos.d/google-chrome.repo
+              else
+                ui_err "Failed to configure Google Chrome dnf repository"
+                failed=1
+              fi
+            fi
+            ;;
+          microsoft-edge-stable)
+            if _system_dnf_repo_exists microsoft-edge; then
+              if ! _system_dnf_enable_repo microsoft-edge; then
+                ui_err "Failed to enable Microsoft Edge dnf repository"
+                failed=1
+              fi
+            elif _system_dnf_repo_exists edge-yum; then
+              if ! _system_dnf_enable_repo edge-yum; then
+                ui_err "Failed to enable Microsoft Edge dnf repository (edge-yum)"
+                failed=1
+              fi
+            else
+              ui_step "Add Microsoft Edge dnf repository"
+              if sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc \
+                && sudo tee /etc/yum.repos.d/microsoft-edge.repo >/dev/null <<'EOF'
+[microsoft-edge]
+name=Microsoft Edge
+baseurl=https://packages.microsoft.com/yumrepos/edge
+enabled=1
+gpgcheck=1
+gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+EOF
+              then
+                sudo chmod 644 /etc/yum.repos.d/microsoft-edge.repo
+              else
+                ui_err "Failed to configure Microsoft Edge dnf repository"
+                failed=1
+              fi
+            fi
+            ;;
+          brave-browser)
+            if _system_dnf_repo_exists brave-browser; then
+              if ! _system_dnf_enable_repo brave-browser; then
+                ui_err "Failed to enable Brave Browser dnf repository"
+                failed=1
+              fi
+            else
+              ui_step "Add Brave Browser dnf repository"
+              if sudo curl -fsSLo /etc/yum.repos.d/brave-browser.repo \
+                https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo; then
+                sudo chmod 644 /etc/yum.repos.d/brave-browser.repo
+              else
+                ui_err "Failed to configure Brave Browser dnf repository"
+                failed=1
+              fi
+            fi
+            ;;
+        esac
+      done
+
+      [ "$failed" -eq 0 ] || return 1
+
+      ui_step "Install native browsers (${missing[*]})"
+      if ! sudo dnf install -y "${missing[@]}"; then
+        ui_err "Failed to install native browsers (${missing[*]})"
+        return 1
+      fi
+      ;;
+
+    pacman)
+      local desired=(brave-bin)
+      if [ "$arch" = "amd64" ]; then
+        desired=(google-chrome microsoft-edge-stable-bin brave-bin)
+      fi
+
+      local missing=() pkg
+      for pkg in "${desired[@]}"; do
+        if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
+          missing+=("$pkg")
+        fi
+      done
+
+      if [ "${#missing[@]}" -eq 0 ]; then
+        ui_ok "Native browsers already installed (${desired[*]})"
+        return 0
+      fi
+
+      local aur_helper=""
+      if aur_helper="$(_system_aur_helper)"; then
+        ui_step "Install native browsers via ${aur_helper} (${missing[*]})"
+        if ! "$aur_helper" -S --noconfirm --needed "${missing[@]}"; then
+          ui_err "Failed to install native browsers via ${aur_helper} (${missing[*]})"
+          return 1
+        fi
+      else
+        ui_warn "No AUR helper (paru/yay) found; install native browsers manually from AUR: ${missing[*]}"
+      fi
+      ;;
+  esac
+
+  return 0
+}
+
 _system_find_zsh() {
   local raw resolved candidate
   raw="$(command -v zsh 2>/dev/null || true)"
@@ -104,7 +376,7 @@ system_sync() {
     apt)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg openssh-client
-        build-essential cmake pkg-config flatpak fontconfig unzip zip xz-utils
+        build-essential cmake pkg-config flatpak fontconfig unzip zip xz-utils xdg-utils
       )
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
         req_pkgs+=(python3-nautilus)
@@ -153,7 +425,7 @@ system_sync() {
     dnf)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg2 openssh-clients
-        cmake pkgconf-pkg-config flatpak fuse-libs fontconfig unzip zip xz
+        cmake pkgconf-pkg-config flatpak fuse-libs fontconfig unzip zip xz xdg-utils
       )
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
         req_pkgs+=(nautilus-python)
@@ -194,7 +466,7 @@ system_sync() {
     pacman)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg openssh
-        cmake pkgconf flatpak fuse2 fontconfig unzip zip tailscale
+        cmake pkgconf flatpak fuse2 fontconfig unzip zip tailscale xdg-utils
       )
       if profile_active dev; then
         req_pkgs+=(docker docker-compose)
@@ -250,6 +522,9 @@ system_sync() {
     fi
   fi
 
+  # Native desktop browsers (Chrome, Edge, Brave)
+  _system_sync_browsers "$pm" || failed=1
+
   # Ledger USB udev rules
   _system_sync_udev_rules || failed=1
 
@@ -287,7 +562,7 @@ system_doctor() {
   local issues=0 current_user
   current_user="${USER:-$(id -un)}"
 
-  local core_cmds=(zsh git curl ssh-keygen flatpak tailscale fc-cache gcc make cmake)
+  local core_cmds=(zsh git curl ssh-keygen flatpak tailscale fc-cache gcc make cmake xdg-settings)
   local cmd
   for cmd in "${core_cmds[@]}"; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
@@ -302,6 +577,35 @@ system_doctor() {
   fi
 
   if [ "${SKIP_DESKTOP_APPS:-false}" != "true" ]; then
+    local browser_arch pm
+    browser_arch="$(_system_browser_arch)"
+    pm="$(_system_detect_pm)"
+    local missing_browsers=()
+    if [ "$browser_arch" = "amd64" ]; then
+      if ! command -v google-chrome-stable >/dev/null 2>&1 && ! command -v google-chrome >/dev/null 2>&1; then
+        missing_browsers+=("google-chrome-stable")
+      fi
+      if ! command -v microsoft-edge-stable >/dev/null 2>&1 && ! command -v microsoft-edge >/dev/null 2>&1; then
+        missing_browsers+=("microsoft-edge-stable")
+      fi
+    fi
+    if [ "$browser_arch" = "amd64" ] || [ "$browser_arch" = "arm64" ]; then
+      if ! command -v brave-browser >/dev/null 2>&1 && ! command -v brave >/dev/null 2>&1; then
+        missing_browsers+=("brave-browser")
+      fi
+    fi
+    if [ "${#missing_browsers[@]}" -gt 0 ]; then
+      if [ "$pm" = "pacman" ] && ! _system_aur_helper >/dev/null 2>&1; then
+        ui_warn "Missing AUR browsers (no paru/yay installed): ${missing_browsers[*]}"
+      else
+        local b
+        for b in "${missing_browsers[@]}"; do
+          ui_err "Missing native browser: $b"
+          issues=$((issues + 1))
+        done
+      fi
+    fi
+
     local udev_src="$REPO_ROOT/system/udev/20-hw1.rules"
     local udev_dst="/etc/udev/rules.d/20-hw1.rules"
     if [ ! -f "$udev_dst" ]; then

@@ -105,7 +105,7 @@ run_smoke_checks() {
 
   echo "[e2e:$distro] Verifying installed commands (${profiles})..."
   local required_cmds=(
-    dotfiles zsh git ssh-keygen tailscale flatpak
+    dotfiles zsh git ssh-keygen tailscale flatpak xdg-settings
     brew gum uv
     atuin bat btop eza fastfetch fd fzf glow nvim rg starship tree-sitter zoxide delta
   )

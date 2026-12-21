@@ -7,7 +7,7 @@ io.github.flattool.Warehouse
 it.mijorus.gearlever
 org.localsend.localsend_app
 org.qbittorrent.qBittorrent
-re.sonny.Junction
+re.sonny.Junction # default web browser
 
 # --- Community-maintained on Flathub ---
 com.spotify.Client
