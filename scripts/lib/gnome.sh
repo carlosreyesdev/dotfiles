@@ -89,6 +89,47 @@ _gnome_is_gnome_terminal_xdg_override() {
   [ "$content" = "org.gnome.Terminal.desktop" ]
 }
 
+# Detect the Vitals GPU utilization/usage sensor following Vitals' own precedence:
+# 1. NVIDIA proprietary driver (nvidia-smi active -> ignores sysfs DRM -> _gpu#1_utilization_)
+# 2. AMD amdgpu via sysfs DRM (vendor 0x1002 + gpu_busy_percent -> _gpu#<n>_usage_)
+# 3. Intel (0x8086) and other drivers have no GPU usage sensor in Vitals -> empty output
+_gnome_vitals_gpu_sensor() {
+  if command -v nvidia-smi >/dev/null 2>&1; then
+    local nvidia_out
+    if nvidia_out="$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null)"; then
+      nvidia_out="$(printf '%s\n' "$nvidia_out" | head -n1 | tr -d '[:space:]')"
+      if [ -n "$nvidia_out" ]; then
+        printf '%s\n' "_gpu#1_utilization_"
+        return 0
+      fi
+    fi
+  fi
+
+  local drm_root="${GNOME_DRM_SYSFS_ROOT:-/sys/class/drm}"
+  local i drm_index=0 vendor_file busy_file vendor
+  for i in 0 1 2 3 4 5 6 7 8 9; do
+    vendor_file="$drm_root/card${i}/device/vendor"
+    [ -r "$vendor_file" ] || continue
+    drm_index=$((drm_index + 1))
+    vendor="$(tr -d '[:space:]' < "$vendor_file" 2>/dev/null || true)"
+    busy_file="$drm_root/card${i}/device/gpu_busy_percent"
+    if [ "${vendor,,}" = "0x1002" ] && [ -r "$busy_file" ]; then
+      printf '%s\n' "_gpu#${drm_index}_usage_"
+      return 0
+    fi
+  done
+  return 0
+}
+
+_gnome_vitals_expected_hot_sensors() {
+  local gpu_sensor="${1:-}"
+  if [ -n "$gpu_sensor" ]; then
+    printf "['_processor_usage_', '%s', '_memory_usage_', '_temperature_processor_0_', '__network-rx_max__']\n" "$gpu_sensor"
+  else
+    printf "['_processor_usage_', '_memory_usage_', '_temperature_processor_0_', '__network-rx_max__']\n"
+  fi
+}
+
 gnome_sync() {
   profile_active gnome || return 0
   if [ "${SKIP_GNOME:-false}" = "true" ]; then
@@ -163,7 +204,8 @@ gnome_sync() {
     gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "[]" || rc=1
   fi
 
-  # 4. Load curated hardware-agnostic dconf subtrees
+  # 4. Load curated hardware-agnostic dconf subtrees and GPU-dependent Vitals settings
+  local vitals_changed=false
   if command -v dconf >/dev/null 2>&1; then
     local dconf_dir="$REPO_ROOT/desktop/gnome/dconf"
     ui_step "Apply curated GNOME dconf settings"
@@ -171,6 +213,27 @@ gnome_sync() {
     dconf load /org/gnome/desktop/wm/preferences/ < "$dconf_dir/wm-preferences.dconf" || rc=1
     dconf load /org/gnome/shell/extensions/ < "$dconf_dir/extensions.dconf" || rc=1
     dconf load /org/gnome/settings-daemon/plugins/media-keys/ < "$dconf_dir/media-keys.dconf" || rc=1
+
+    local gpu_sensor expected_show_gpu expected_hot_sensors cur_show_gpu cur_hot_sensors
+    gpu_sensor="$(_gnome_vitals_gpu_sensor)"
+    if [ -n "$gpu_sensor" ]; then
+      expected_show_gpu="true"
+    else
+      expected_show_gpu="false"
+    fi
+    expected_hot_sensors="$(_gnome_vitals_expected_hot_sensors "$gpu_sensor")"
+    cur_show_gpu="$(dconf read /org/gnome/shell/extensions/vitals/show-gpu 2>/dev/null || true)"
+    cur_hot_sensors="$(dconf read /org/gnome/shell/extensions/vitals/hot-sensors 2>/dev/null || true)"
+    if [ "$cur_hot_sensors" != "$expected_hot_sensors" ] || [ "$cur_show_gpu" != "$expected_show_gpu" ]; then
+      if [ -n "$gpu_sensor" ]; then
+        ui_step "Configure Vitals GPU sensor ($gpu_sensor)"
+      else
+        ui_step "Disable Vitals GPU sensor (no supported GPU utilization sensor)"
+      fi
+      dconf write /org/gnome/shell/extensions/vitals/hot-sensors "$expected_hot_sensors" || rc=1
+      dconf write /org/gnome/shell/extensions/vitals/show-gpu "$expected_show_gpu" || rc=1
+      vitals_changed=true
+    fi
   else
     ui_err "dconf is not installed"
     rc=1
@@ -219,6 +282,12 @@ gnome_sync() {
     gnome-extensions enable run-or-raise@edvard.cz || rc=1
   fi
 
+  if [ "$vitals_changed" = true ] && command -v gnome-extensions >/dev/null 2>&1 && _gnome_ext_enabled Vitals@CoreCoding.com; then
+    ui_step "Reload Vitals panel sensors"
+    gnome-extensions disable Vitals@CoreCoding.com || true
+    gnome-extensions enable Vitals@CoreCoding.com || rc=1
+  fi
+
   return "$rc"
 }
 
@@ -265,6 +334,23 @@ gnome_doctor() {
       extras=$((extras + 1))
     fi
   done
+
+  if command -v dconf >/dev/null 2>&1; then
+    local gpu_sensor expected_show_gpu expected_hot_sensors cur_show_gpu cur_hot_sensors
+    gpu_sensor="$(_gnome_vitals_gpu_sensor)"
+    if [ -n "$gpu_sensor" ]; then
+      expected_show_gpu="true"
+    else
+      expected_show_gpu="false"
+    fi
+    expected_hot_sensors="$(_gnome_vitals_expected_hot_sensors "$gpu_sensor")"
+    cur_show_gpu="$(dconf read /org/gnome/shell/extensions/vitals/show-gpu 2>/dev/null || true)"
+    cur_hot_sensors="$(dconf read /org/gnome/shell/extensions/vitals/hot-sensors 2>/dev/null || true)"
+    if [ "$cur_show_gpu" != "$expected_show_gpu" ] || [ "$cur_hot_sensors" != "$expected_hot_sensors" ]; then
+      ui_err "Vitals GPU sensors do not match detected GPU (show-gpu=${cur_show_gpu:-unset}, expected=${expected_show_gpu}; hot-sensors=${cur_hot_sensors:-unset}, expected=${expected_hot_sensors})"
+      issues=$((issues + 1))
+    fi
+  fi
 
   if _gnome_schema_has_key org.gnome.settings-daemon.plugins.media-keys terminal; then
     local current_binding
