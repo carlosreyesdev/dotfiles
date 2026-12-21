@@ -123,20 +123,16 @@ _apps_sync_hermes() {
     return 0
   fi
 
-  # Explicitly export HERMES_HOME because environment.d/hermes.conf is only
-  # loaded on GUI session login (not in fresh/SSH shells before re-login).
-  export HERMES_HOME="${HERMES_HOME:-$HOME/.local/share/hermes}"
-
   local want_desktop=false
   if has_desktop_session; then
     want_desktop=true
   fi
 
   if ! command -v hermes >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/hermes" ]; then
-    local args=(--non-interactive --hermes-home "$HERMES_HOME")
+    local args=(--non-interactive)
     [ "$want_desktop" = true ] && args+=(--include-desktop)
 
-    ui_step "Install Hermes Agent${want_desktop:+ + Desktop} ($HERMES_HOME)"
+    ui_step "Install Hermes Agent${want_desktop:+ + Desktop}"
     if ! curl -fsSL "$HERMES_INSTALL_URL" | bash -s -- "${args[@]}"; then
       ui_err "Hermes Agent installer failed"
       return 1
