@@ -437,6 +437,22 @@ gnome_doctor() {
       fi
     fi
 
+    local font_spec schema key expected cur_font
+    for font_spec in \
+      "org.gnome.desktop.interface|font-name|'IBM Plex Sans 11'" \
+      "org.gnome.desktop.interface|document-font-name|'IBM Plex Sans 11'" \
+      "org.gnome.desktop.interface|monospace-font-name|'CommitMono Nerd Font Mono 12'" \
+      "org.gnome.desktop.wm.preferences|titlebar-font|'IBM Plex Sans Bold 11'"; do
+      IFS='|' read -r schema key expected <<< "$font_spec"
+      if _gnome_schema_has_key "$schema" "$key"; then
+        cur_font="$(gsettings get "$schema" "$key" 2>/dev/null || true)"
+        if [ "$cur_font" != "$expected" ]; then
+          ui_err "GNOME font ${key} is ${cur_font:-unset} (expected ${expected})"
+          issues=$((issues + 1))
+        fi
+      fi
+    done
+
     if [ -f "$HOME/.local/share/themes/Ayu-Dark/gnome-shell/gnome-shell.css" ]; then
       local cur_shell_theme
       cur_shell_theme="$(dconf read /org/gnome/shell/extensions/user-theme/name 2>/dev/null || true)"

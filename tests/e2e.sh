@@ -116,6 +116,7 @@ run_smoke_checks() {
     "$HOME/.config/git/delta.gitconfig"
     "$HOME/.ssh/config"
     "$HOME/.config/shell/env.sh"
+    "$HOME/.config/fontconfig/fonts.conf"
     "$HOME/.antidote/antidote.zsh"
   )
 
@@ -156,6 +157,25 @@ run_smoke_checks() {
     echo "[e2e:$distro] FAIL: missing paths: ${missing_paths[*]}" >&2
     return 1
   fi
+
+  echo "[e2e:$distro] Verifying default fontconfig aliases..."
+  local sans_match mono_match
+  sans_match="$(fc-match -f '%{family}' sans-serif 2>/dev/null || true)"
+  mono_match="$(fc-match -f '%{family}' monospace 2>/dev/null || true)"
+  case "$sans_match" in
+    *"IBM Plex Sans"*) ;;
+    *)
+      echo "[e2e:$distro] FAIL: sans-serif resolves to '${sans_match:-<none>}' (expected IBM Plex Sans)" >&2
+      return 1
+      ;;
+  esac
+  case "$mono_match" in
+    *"CommitMono Nerd Font Mono"*) ;;
+    *)
+      echo "[e2e:$distro] FAIL: monospace resolves to '${mono_match:-<none>}' (expected CommitMono Nerd Font Mono)" >&2
+      return 1
+      ;;
+  esac
 
   echo "[e2e:$distro] Verifying interactive zsh startup (antidote + plugins)..."
   zsh -ic 'exit 0'

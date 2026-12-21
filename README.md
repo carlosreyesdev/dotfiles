@@ -7,7 +7,7 @@ Personal Linux dotfiles and hardware-agnostic, profile-based machine setup manag
 - `bin/dotfiles` — Profile-driven CLI and `gum`-powered TUI (`profiles`, `sync`, `doctor`, `prune`), symlinked into `~/.local/bin/dotfiles`.
 - `home/` — Pure `$HOME` dotfiles, templates, and `.chezmoiexternal.toml` (`.chezmoiroot`). `chezmoi apply` has zero package-install side effects.
 - `packages/` — Declarative per-profile package manifests:
-  - `brew/` — Distro-agnostic CLI tools and Nerd Fonts (`core.Brewfile`, `dev.Brewfile`) via Homebrew (Linuxbrew).
+  - `brew/` — Distro-agnostic CLI tools and fonts (`core.Brewfile`, `dev.Brewfile`) via Homebrew (Linuxbrew).
   - `mise/` — Development runtimes and CLIs (`dev.toml`, synced to `~/.config/mise/conf.d/dev.toml`).
   - `flatpak/` — GUI applications from Flathub (`core.txt`, `dev.txt`, `gaming.txt`, `cc.txt`).
   - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`, `dev.txt`).
@@ -23,7 +23,7 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 
 | Profile | Included |
 | --- | --- |
-| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`IBM Plex Sans`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
 | `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`Orca`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
