@@ -439,10 +439,10 @@ gnome_doctor() {
 
     local font_spec schema key expected cur_font
     for font_spec in \
-      "org.gnome.desktop.interface|font-name|'IBM Plex Sans 11'" \
-      "org.gnome.desktop.interface|document-font-name|'IBM Plex Sans 11'" \
+      "org.gnome.desktop.interface|font-name|'Geist 11'" \
+      "org.gnome.desktop.interface|document-font-name|'Geist 11'" \
       "org.gnome.desktop.interface|monospace-font-name|'CommitMono Nerd Font Mono 12'" \
-      "org.gnome.desktop.wm.preferences|titlebar-font|'IBM Plex Sans Bold 11'"; do
+      "org.gnome.desktop.wm.preferences|titlebar-font|'Geist Bold 11'"; do
       IFS='|' read -r schema key expected <<< "$font_spec"
       if _gnome_schema_has_key "$schema" "$key"; then
         cur_font="$(gsettings get "$schema" "$key" 2>/dev/null || true)"

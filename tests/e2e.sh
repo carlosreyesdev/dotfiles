@@ -163,9 +163,9 @@ run_smoke_checks() {
   sans_match="$(fc-match -f '%{family}' sans-serif 2>/dev/null || true)"
   mono_match="$(fc-match -f '%{family}' monospace 2>/dev/null || true)"
   case "$sans_match" in
-    *"IBM Plex Sans"*) ;;
+    *"Geist"*) ;;
     *)
-      echo "[e2e:$distro] FAIL: sans-serif resolves to '${sans_match:-<none>}' (expected IBM Plex Sans)" >&2
+      echo "[e2e:$distro] FAIL: sans-serif resolves to '${sans_match:-<none>}' (expected Geist)" >&2
       return 1
       ;;
   esac

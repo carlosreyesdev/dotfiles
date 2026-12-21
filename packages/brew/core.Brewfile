@@ -22,6 +22,6 @@ brew "zoxide"
 # Git diffing (used by git/config and chezmoi diff)
 brew "git-delta"
 
-# Fonts (UI: IBM Plex Sans; terminal/code with Nerd glyphs: Commit Mono Nerd Font)
-cask "font-ibm-plex-sans"
+# Fonts (UI: Geist; terminal/code with Nerd glyphs: Commit Mono Nerd Font)
+cask "font-geist"
 cask "font-commit-mono-nerd-font"
