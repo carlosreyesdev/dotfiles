@@ -52,6 +52,33 @@ _flatpak_with_xdg_data_dirs() {
   XDG_DATA_DIRS="$xdg_dirs" "$@"
 }
 
+_FLATPAK_GTK_OVERRIDES=(
+  "xdg-config/gtk-3.0:ro"
+  "xdg-config/gtk-4.0:ro"
+)
+
+_flatpak_has_fs_override() {
+  local entry="$1" fs_line
+  fs_line="$(flatpak override --user --show 2>/dev/null | sed -n 's/^filesystems=//p' | head -n1 || true)"
+  case ";${fs_line};" in
+    *";${entry};"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+_flatpak_sync_gtk_overrides() {
+  local entry missing=()
+  for entry in "${_FLATPAK_GTK_OVERRIDES[@]}"; do
+    _flatpak_has_fs_override "$entry" || missing+=("--filesystem=${entry}")
+  done
+  if [ "${#missing[@]}" -eq 0 ]; then
+    ui_ok "Flatpak GTK theme overrides already configured"
+    return 0
+  fi
+  ui_step "Expose GTK theme configs to Flatpak apps (--user)"
+  flatpak override --user "${missing[@]}"
+}
+
 _flatpak_sync_default_browser() {
   _flatpak_is_declared "$JUNCTION_FLATPAK_ID" || return 0
 
@@ -128,6 +155,7 @@ flatpak_sync() {
   fi
 
   local rc=0
+  _flatpak_sync_gtk_overrides || rc=1
   _flatpak_sync_default_browser || rc=1
 
   if [ "${#failed[@]}" -gt 0 ]; then
@@ -175,6 +203,14 @@ flatpak_doctor() {
     if [ "$found" = false ]; then
       ui_extra "flatpak $inst"
       extras=$((extras + 1))
+    fi
+  done
+
+  local entry
+  for entry in "${_FLATPAK_GTK_OVERRIDES[@]}"; do
+    if ! _flatpak_has_fs_override "$entry"; then
+      ui_err "Missing Flatpak filesystem override: $entry (run 'dotfiles sync')"
+      issues=$((issues + 1))
     fi
   done
 

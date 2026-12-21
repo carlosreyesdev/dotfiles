@@ -1,0 +1,148 @@
+/* Ayu Dark v6.2.1 minimal GNOME Shell overrides.
+ * Loaded as St.Theme application_stylesheet on top of the distro's
+ * default_stylesheet, so layout and assets stay version-safe across distros.
+ */
+
+/* Top bar */
+#panel {
+  background-color: #0d1017;
+  color: #bfbdb6;
+  border-bottom: 1px solid #1b1f29;
+}
+
+#panel .panel-button {
+  color: #bfbdb6;
+}
+
+#panel .panel-button:hover,
+#panel .panel-button:active,
+#panel .panel-button:overview,
+#panel .panel-button:focus,
+#panel .panel-button:checked {
+  background-color: #1b1f29;
+  color: #bfbdb6;
+}
+
+#panel .panel-button.screen-recording-indicator {
+  background-color: #f07178;
+  color: #10141c;
+}
+
+/* Popovers, calendar, notifications, OSD */
+.popup-menu-content,
+.candidate-popup-content,
+.datemenu-popover {
+  background-color: #10141c;
+  color: #bfbdb6;
+  border: 1px solid #1b1f29;
+}
+
+.popup-menu-item:hover,
+.popup-menu-item:focus,
+.popup-menu-item:selected {
+  background-color: #193155;
+  color: #bfbdb6;
+}
+
+.popup-menu-item:active {
+  background-color: #1e242e;
+  color: #bfbdb6;
+}
+
+.popup-separator-menu-item .popup-separator-menu-item-separator {
+  background-color: #1b1f29;
+}
+
+.modal-dialog,
+.osd-window,
+.notification-banner {
+  background-color: #10141c;
+  color: #bfbdb6;
+  border: 1px solid #1b1f29;
+}
+
+/* Quick Settings */
+.quick-toggle,
+.quick-menu-toggle .quick-toggle {
+  background-color: #161a24;
+  color: #bfbdb6;
+}
+
+.quick-toggle:hover,
+.quick-menu-toggle .quick-toggle:hover {
+  background-color: #1e242e;
+  color: #bfbdb6;
+}
+
+.quick-toggle:checked,
+.quick-menu-toggle .quick-toggle:checked,
+.quick-menu-toggle .quick-toggle-arrow:checked {
+  background-color: #e6b450;
+  color: #10141c;
+}
+
+.quick-toggle:checked:hover,
+.quick-menu-toggle .quick-toggle:checked:hover,
+.quick-menu-toggle .quick-toggle-arrow:checked:hover {
+  background-color: #ffb454;
+  color: #10141c;
+}
+
+.quick-toggle-menu {
+  background-color: #161a24;
+  color: #bfbdb6;
+  border: 1px solid #1b1f29;
+}
+
+/* Toggles and sliders */
+.toggle-switch {
+  background-image: url("toggle-off.svg");
+}
+
+.toggle-switch:checked {
+  background-image: url("toggle-on.svg");
+}
+
+.slider {
+  -barlevel-background-color: #1e242e;
+  -barlevel-active-background-color: #e6b450;
+  -barlevel-overdrive-color: #f07178;
+}
+
+/* Calendar today highlight */
+.calendar .calendar-day.calendar-today {
+  background-color: #e6b450;
+  color: #10141c;
+}
+
+.calendar .calendar-day.calendar-today:hover {
+  background-color: #ffb454;
+  color: #10141c;
+}
+
+/* Overview search & workspace indicator */
+.search-entry {
+  background-color: #161a24;
+  color: #bfbdb6;
+  border-color: #1b1f29;
+}
+
+.search-entry:focus {
+  border-color: #e6b450;
+}
+
+.workspace-thumbnail-indicator {
+  border-color: #e6b450;
+}
+
+.button:checked,
+.modal-dialog .modal-dialog-linked-button:default {
+  background-color: #e6b450;
+  color: #10141c;
+}
+
+.button:checked:hover,
+.modal-dialog .modal-dialog-linked-button:default:hover {
+  background-color: #ffb454;
+  color: #10141c;
+}

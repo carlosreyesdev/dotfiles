@@ -9,3 +9,4 @@ clipboard-indicator@tudmotu.com
 grand-theft-focus@zalckos.github.com
 no-screenshot-box@screenshot
 run-or-raise@edvard.cz
+user-theme@gnome-shell-extensions.gcampax.github.com

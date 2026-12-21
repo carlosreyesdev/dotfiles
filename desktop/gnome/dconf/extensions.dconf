@@ -14,6 +14,12 @@ toggle-menu=['<Control>F9']
 always-center-icons=true
 apply-custom-theme=false
 autohide=true
+background-color='#0d1017'
+background-opacity=0.88
+custom-background-color=true
+custom-theme-customize-running-dots=true
+custom-theme-running-dots-border-color='#e6b450'
+custom-theme-running-dots-color='#e6b450'
 custom-theme-shrink=false
 dash-max-icon-size=44
 disable-overview-on-startup=false
@@ -31,7 +37,7 @@ show-mounts-network=false
 show-mounts-only-mounted=true
 show-show-apps-button=true
 show-trash=true
-transparency-mode='DEFAULT'
+transparency-mode='FIXED'
 
 [run-or-raise]
 center-mouse-to-focused-window=true

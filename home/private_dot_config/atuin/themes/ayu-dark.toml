@@ -1,0 +1,19 @@
+[theme]
+name = "ayu-dark"
+
+[colors]
+AlertInfo = "#70bf56"
+AlertWarn = "#e6b450"
+AlertError = "#f07178"
+Annotation = "#5a6673"
+Base = "#bfbdb6"
+Guidance = "#59c2ff"
+Important = "#ffb454"
+Title = "#e6b450"
+Muted = "#5a6378"
+SyntaxCommand = "#ffb454"
+SyntaxFlag = "#59c2ff"
+SyntaxString = "#aad94c"
+SyntaxVariable = "#d2a6ff"
+SyntaxOperator = "#95e6cb"
+SyntaxComment = "#5a6673"

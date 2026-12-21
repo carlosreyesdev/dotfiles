@@ -2,7 +2,7 @@ return {
   "folke/snacks.nvim",
   init = function()
     local function hl()
-      vim.api.nvim_set_hl(0, "SnacksDashboardHeader", { fg = "#33dfbd" })
+      vim.api.nvim_set_hl(0, "SnacksDashboardHeader", { fg = "#e6b450" })
     end
     hl()
     vim.api.nvim_create_autocmd("ColorScheme", { callback = hl })

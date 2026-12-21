@@ -38,8 +38,32 @@ autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey '^X^E' edit-command-line
 
-# Suggestions: history first, then the completion system
+# Suggestions: history first, then the completion system (Ayu Dark v6.2.1 colors)
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=#5a6673'
+
+typeset -A ZSH_HIGHLIGHT_STYLES
+ZSH_HIGHLIGHT_STYLES[default]='fg=#bfbdb6'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#f07178,bold'
+ZSH_HIGHLIGHT_STYLES[reserved-word]='fg=#ffb454'
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#59c2ff'
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#59c2ff'
+ZSH_HIGHLIGHT_STYLES[function]='fg=#59c2ff'
+ZSH_HIGHLIGHT_STYLES[command]='fg=#59c2ff'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=#95e6cb,underline'
+ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=#e6b450'
+ZSH_HIGHLIGHT_STYLES[hashed-command]='fg=#59c2ff'
+ZSH_HIGHLIGHT_STYLES[path]='fg=#bfbdb6,underline'
+ZSH_HIGHLIGHT_STYLES[globbing]='fg=#d2a6ff'
+ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=#aad94c'
+ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=#aad94c'
+ZSH_HIGHLIGHT_STYLES[dollar-quoted-argument]='fg=#aad94c'
+ZSH_HIGHLIGHT_STYLES[dollar-double-quoted-argument]='fg=#d2a6ff'
+ZSH_HIGHLIGHT_STYLES[back-double-quoted-argument]='fg=#95e6cb'
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=#95e6cb'
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=#95e6cb'
+ZSH_HIGHLIGHT_STYLES[comment]='fg=#5a6673'
+ZSH_HIGHLIGHT_STYLES[arg0]='fg=#ffb454'
 
 # --- Plugins (antidote) -------------------------------------------------------
 # List in ~/.zsh_plugins.txt. The static file is regenerated only when the list changes.

@@ -1,0 +1,34 @@
+/* Ayu Dark v6.2.1 overrides for GTK 3 */
+
+@define-color accent_color #e6b450;
+@define-color accent_bg_color #e6b450;
+@define-color accent_fg_color #10141c;
+
+@define-color theme_bg_color #10141c;
+@define-color theme_fg_color #bfbdb6;
+@define-color theme_base_color #0d1017;
+@define-color theme_text_color #bfbdb6;
+@define-color theme_selected_bg_color #e6b450;
+@define-color theme_selected_fg_color #10141c;
+
+@define-color insensitive_bg_color #0d1017;
+@define-color insensitive_fg_color #5a6378;
+@define-color insensitive_base_color #0d1017;
+
+@define-color borders #1b1f29;
+@define-color unfocused_borders #161a24;
+@define-color unfocused_theme_bg_color #10141c;
+@define-color unfocused_theme_fg_color #5a6378;
+@define-color unfocused_theme_base_color #0d1017;
+@define-color unfocused_theme_text_color #5a6378;
+
+@define-color warning_color #ffb454;
+@define-color error_color #f07178;
+@define-color success_color #70bf56;
+@define-color destructive_color #f07178;
+
+/* Preserve comfortable padding for VTE-based terminals (e.g. GNOME Terminal) */
+VteTerminal,
+vte-terminal {
+    padding: 20px;
+}

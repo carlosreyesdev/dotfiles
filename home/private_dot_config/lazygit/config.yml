@@ -1,3 +1,33 @@
+gui:
+  border: rounded
+  theme:
+    activeBorderColor:
+      - "#e6b450"
+      - bold
+    inactiveBorderColor:
+      - "#5a6673"
+    searchingActiveBorderColor:
+      - "#59c2ff"
+      - bold
+    optionsTextColor:
+      - "#59c2ff"
+    selectedLineBgColor:
+      - "#193155"
+    inactiveViewSelectedLineBgColor:
+      - "#1b1f29"
+    cherryPickedCommitFgColor:
+      - "#d2a6ff"
+    cherryPickedCommitBgColor:
+      - "#1b1f29"
+    markedBaseCommitFgColor:
+      - "#e6b450"
+    markedBaseCommitBgColor:
+      - "#1b1f29"
+    unstagedChangesColor:
+      - "#f07178"
+    defaultFgColor:
+      - "#bfbdb6"
+
 git:
   diffRenderers:
     - colorArg: always

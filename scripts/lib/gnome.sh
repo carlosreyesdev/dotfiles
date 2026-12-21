@@ -121,6 +121,22 @@ _gnome_vitals_gpu_sensor() {
   return 0
 }
 
+_gnome_expected_gtk_theme() {
+  if [ -d /usr/share/themes/Yaru-dark ]; then
+    printf '%s\n' "Yaru-dark"
+  elif [ -d /usr/share/themes/Adwaita-dark ]; then
+    printf '%s\n' "Adwaita-dark"
+  fi
+}
+
+_gnome_wallpaper_path() {
+  printf '%s\n' "$HOME/.local/share/backgrounds/ayu-dark.jpg"
+}
+
+_gnome_wallpaper_uri() {
+  printf 'file://%s\n' "$(_gnome_wallpaper_path)"
+}
+
 _gnome_vitals_expected_hot_sensors() {
   local gpu_sensor="${1:-}"
   if [ -n "$gpu_sensor" ]; then
@@ -233,6 +249,57 @@ gnome_sync() {
       dconf write /org/gnome/shell/extensions/vitals/hot-sensors "$expected_hot_sensors" || rc=1
       dconf write /org/gnome/shell/extensions/vitals/show-gpu "$expected_show_gpu" || rc=1
       vitals_changed=true
+    fi
+
+    local expected_gtk_theme cur_gtk_theme
+    expected_gtk_theme="$(_gnome_expected_gtk_theme)"
+    if [ -n "$expected_gtk_theme" ] && _gnome_schema_has_key org.gnome.desktop.interface gtk-theme; then
+      cur_gtk_theme="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)"
+      if [ "$cur_gtk_theme" != "'${expected_gtk_theme}'" ]; then
+        ui_step "Set GNOME GTK theme ($expected_gtk_theme)"
+        gsettings set org.gnome.desktop.interface gtk-theme "$expected_gtk_theme" || rc=1
+      fi
+    fi
+
+    if _gnome_schema_has_key org.gnome.desktop.interface accent-color; then
+      local cur_accent
+      cur_accent="$(gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || true)"
+      if [ "$cur_accent" != "'yellow'" ]; then
+        ui_step "Set GNOME accent color (yellow)"
+        gsettings set org.gnome.desktop.interface accent-color yellow || rc=1
+      fi
+    fi
+
+    if [ -f "$HOME/.local/share/themes/Ayu-Dark/gnome-shell/gnome-shell.css" ]; then
+      local cur_shell_theme
+      cur_shell_theme="$(dconf read /org/gnome/shell/extensions/user-theme/name 2>/dev/null || true)"
+      if [ "$cur_shell_theme" != "'Ayu-Dark'" ]; then
+        ui_step "Set GNOME Shell user-theme (Ayu-Dark)"
+        dconf write /org/gnome/shell/extensions/user-theme/name "'Ayu-Dark'" || rc=1
+      fi
+    fi
+
+    local wp_path wp_uri cur_bg cur_bg_dark cur_bg_opts cur_ss
+    wp_path="$(_gnome_wallpaper_path)"
+    if [ -f "$wp_path" ]; then
+      wp_uri="$(_gnome_wallpaper_uri)"
+      cur_bg="$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)"
+      cur_bg_dark="$(gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null || true)"
+      cur_bg_opts="$(gsettings get org.gnome.desktop.background picture-options 2>/dev/null || true)"
+      if [ "$cur_bg" != "'${wp_uri}'" ] || [ "$cur_bg_dark" != "'${wp_uri}'" ] || [ "$cur_bg_opts" != "'zoom'" ]; then
+        ui_step "Set GNOME wallpaper ($wp_path)"
+        gsettings set org.gnome.desktop.background picture-uri "$wp_uri" || rc=1
+        gsettings set org.gnome.desktop.background picture-uri-dark "$wp_uri" || rc=1
+        gsettings set org.gnome.desktop.background picture-options zoom || rc=1
+      fi
+
+      if _gnome_schema_has_key org.gnome.desktop.screensaver picture-uri; then
+        cur_ss="$(gsettings get org.gnome.desktop.screensaver picture-uri 2>/dev/null || true)"
+        if [ "$cur_ss" != "'${wp_uri}'" ]; then
+          ui_step "Set GNOME lockscreen wallpaper ($wp_path)"
+          gsettings set org.gnome.desktop.screensaver picture-uri "$wp_uri" || rc=1
+        fi
+      fi
     fi
   else
     ui_err "dconf is not installed"
@@ -349,6 +416,54 @@ gnome_doctor() {
     if [ "$cur_show_gpu" != "$expected_show_gpu" ] || [ "$cur_hot_sensors" != "$expected_hot_sensors" ]; then
       ui_err "Vitals GPU sensors do not match detected GPU (show-gpu=${cur_show_gpu:-unset}, expected=${expected_show_gpu}; hot-sensors=${cur_hot_sensors:-unset}, expected=${expected_hot_sensors})"
       issues=$((issues + 1))
+    fi
+
+    local expected_gtk_theme cur_gtk_theme
+    expected_gtk_theme="$(_gnome_expected_gtk_theme)"
+    if [ -n "$expected_gtk_theme" ] && _gnome_schema_has_key org.gnome.desktop.interface gtk-theme; then
+      cur_gtk_theme="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)"
+      if [ "$cur_gtk_theme" != "'${expected_gtk_theme}'" ]; then
+        ui_err "GNOME GTK theme is ${cur_gtk_theme:-unset} (expected '${expected_gtk_theme}')"
+        issues=$((issues + 1))
+      fi
+    fi
+
+    if _gnome_schema_has_key org.gnome.desktop.interface accent-color; then
+      local cur_accent
+      cur_accent="$(gsettings get org.gnome.desktop.interface accent-color 2>/dev/null || true)"
+      if [ "$cur_accent" != "'yellow'" ]; then
+        ui_err "GNOME accent color is ${cur_accent:-unset} (expected 'yellow')"
+        issues=$((issues + 1))
+      fi
+    fi
+
+    if [ -f "$HOME/.local/share/themes/Ayu-Dark/gnome-shell/gnome-shell.css" ]; then
+      local cur_shell_theme
+      cur_shell_theme="$(dconf read /org/gnome/shell/extensions/user-theme/name 2>/dev/null || true)"
+      if [ "$cur_shell_theme" != "'Ayu-Dark'" ]; then
+        ui_err "GNOME Shell user-theme is ${cur_shell_theme:-unset} (expected 'Ayu-Dark')"
+        issues=$((issues + 1))
+      fi
+    fi
+
+    local wp_path wp_uri cur_bg cur_bg_dark cur_bg_opts cur_ss
+    wp_path="$(_gnome_wallpaper_path)"
+    if [ -f "$wp_path" ]; then
+      wp_uri="$(_gnome_wallpaper_uri)"
+      cur_bg="$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)"
+      cur_bg_dark="$(gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null || true)"
+      cur_bg_opts="$(gsettings get org.gnome.desktop.background picture-options 2>/dev/null || true)"
+      if [ "$cur_bg" != "'${wp_uri}'" ] || [ "$cur_bg_dark" != "'${wp_uri}'" ] || [ "$cur_bg_opts" != "'zoom'" ]; then
+        ui_err "GNOME wallpaper does not match $wp_uri"
+        issues=$((issues + 1))
+      fi
+      if _gnome_schema_has_key org.gnome.desktop.screensaver picture-uri; then
+        cur_ss="$(gsettings get org.gnome.desktop.screensaver picture-uri 2>/dev/null || true)"
+        if [ "$cur_ss" != "'${wp_uri}'" ]; then
+          ui_err "GNOME lockscreen wallpaper does not match $wp_uri"
+          issues=$((issues + 1))
+        fi
+      fi
     fi
   fi
 

@@ -1,0 +1,63 @@
+/* Ayu Dark v6.2.1 overrides for GTK 4 / libadwaita */
+
+@define-color accent_color #e6b450;
+@define-color accent_bg_color #e6b450;
+@define-color accent_fg_color #10141c;
+
+@define-color destructive_color #f07178;
+@define-color destructive_bg_color #f07178;
+@define-color destructive_fg_color #10141c;
+
+@define-color success_color #70bf56;
+@define-color success_bg_color #70bf56;
+@define-color success_fg_color #10141c;
+
+@define-color warning_color #ffb454;
+@define-color warning_bg_color #ffb454;
+@define-color warning_fg_color #10141c;
+
+@define-color error_color #f07178;
+@define-color error_bg_color #f07178;
+@define-color error_fg_color #10141c;
+
+@define-color window_bg_color #10141c;
+@define-color window_fg_color #bfbdb6;
+
+@define-color view_bg_color #0d1017;
+@define-color view_fg_color #bfbdb6;
+
+@define-color headerbar_bg_color #0d1017;
+@define-color headerbar_fg_color #bfbdb6;
+@define-color headerbar_border_color #1b1f29;
+@define-color headerbar_backdrop_color #0d1017;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.36);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.65);
+
+@define-color sidebar_bg_color #0d1017;
+@define-color sidebar_fg_color #bfbdb6;
+@define-color sidebar_backdrop_color #0d1017;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0.25);
+@define-color sidebar_border_color #1b1f29;
+
+@define-color secondary_sidebar_bg_color #10141c;
+@define-color secondary_sidebar_fg_color #bfbdb6;
+@define-color secondary_sidebar_backdrop_color #10141c;
+@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.25);
+@define-color secondary_sidebar_border_color #1b1f29;
+
+@define-color card_bg_color #161a24;
+@define-color card_fg_color #bfbdb6;
+@define-color card_shade_color rgba(0, 0, 0, 0.36);
+
+@define-color dialog_bg_color #161a24;
+@define-color dialog_fg_color #bfbdb6;
+
+@define-color popover_bg_color #161a24;
+@define-color popover_fg_color #bfbdb6;
+@define-color popover_shade_color rgba(0, 0, 0, 0.36);
+
+@define-color thumbnail_bg_color #1b1f29;
+@define-color thumbnail_fg_color #bfbdb6;
+
+@define-color shade_color rgba(0, 0, 0, 0.36);
+@define-color scrollbar_outline_color rgba(16, 20, 28, 0.6);

@@ -52,8 +52,8 @@ fi
 # Electron apps on Wayland
 export ELECTRON_OZONE_PLATFORM_HINT=auto
 
-# fzf: defaults, Ctrl+T (files), Alt+C (directories)
-export FZF_DEFAULT_OPTS="--no-height --layout=reverse --border"
+# fzf: defaults, Ctrl+T (files), Alt+C (directories) — Ayu Dark v6.2.1 palette
+export FZF_DEFAULT_OPTS="--no-height --layout=reverse --border --color=fg:#bfbdb6,bg:-1,hl:#e6b450,fg+:#bfbdb6,bg+:#193155,hl+:#ffb454,info:#59c2ff,prompt:#e6b450,pointer:#e6b450,marker:#aad94c,spinner:#95e6cb,header:#5a6673,border:#5a6673,label:#bfbdb6,gutter:-1"
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
 export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:300 {}'"
