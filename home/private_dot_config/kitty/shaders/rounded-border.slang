@@ -9,12 +9,12 @@ static const float CORNER_RADIUS = 12.0;
 static const float BORDER_WIDTH = 1.5;
 
 // Border color in linear RGB.
-static const float3 BORDER_COLOR = float3(0.0176, 0.0331, 0.0513);
+static const float3 BORDER_COLOR = float3(0.0110, 0.0137, 0.0222);
 
 // When true, swaps the inactive border painted by pass 0 for BORDER_COLOR
 // without double-applying outer corner anti-aliasing.
 static const bool IS_ACTIVE_PASS = false;
-static const float3 INACTIVE_COLOR = float3(0.0176, 0.0331, 0.0513);
+static const float3 INACTIVE_COLOR = float3(0.0110, 0.0137, 0.0222);
 
 float
 rounded_box_sdf(float2 p, float2 half_size, float radius) {
