@@ -36,6 +36,50 @@ _system_has_libfuse2() {
   esac
 }
 
+_system_find_udevadm() {
+  if command -v udevadm >/dev/null 2>&1; then
+    command -v udevadm
+  elif [ -x /sbin/udevadm ]; then
+    echo "/sbin/udevadm"
+  elif [ -x /usr/sbin/udevadm ]; then
+    echo "/usr/sbin/udevadm"
+  else
+    return 1
+  fi
+}
+
+_system_sync_udev_rules() {
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    return 0
+  fi
+
+  local src="$REPO_ROOT/system/udev/20-hw1.rules"
+  local dst="/etc/udev/rules.d/20-hw1.rules"
+  if [ ! -f "$src" ]; then
+    ui_err "Missing udev rules template: $src"
+    return 1
+  fi
+
+  if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+    ui_ok "Ledger udev rules already installed"
+    return 0
+  fi
+
+  ui_step "Install Ledger USB udev rules ($dst)"
+  if ! sudo install -D -m 644 "$src" "$dst"; then
+    ui_err "Failed to install Ledger udev rules to $dst"
+    return 1
+  fi
+
+  local udevadm_bin=""
+  if [ -S /run/udev/control ] && udevadm_bin="$(_system_find_udevadm)"; then
+    if ! sudo "$udevadm_bin" control --reload-rules || ! sudo "$udevadm_bin" trigger; then
+      ui_warn "Failed to reload udev rules (a reboot or replug may be required)"
+    fi
+  fi
+  return 0
+}
+
 _system_find_zsh() {
   local raw resolved candidate
   raw="$(command -v zsh 2>/dev/null || true)"
@@ -206,6 +250,9 @@ system_sync() {
     fi
   fi
 
+  # Ledger USB udev rules
+  _system_sync_udev_rules || failed=1
+
   # Default shell -> zsh
   if command -v zsh >/dev/null 2>&1; then
     local zsh_path current_shell
@@ -252,6 +299,18 @@ system_doctor() {
   if ! _system_has_libfuse2; then
     ui_err "Missing FUSE2 library: libfuse.so.2 (required for AppImages)"
     issues=$((issues + 1))
+  fi
+
+  if [ "${SKIP_DESKTOP_APPS:-false}" != "true" ]; then
+    local udev_src="$REPO_ROOT/system/udev/20-hw1.rules"
+    local udev_dst="/etc/udev/rules.d/20-hw1.rules"
+    if [ ! -f "$udev_dst" ]; then
+      ui_err "Missing Ledger udev rules: $udev_dst"
+      issues=$((issues + 1))
+    elif [ -f "$udev_src" ] && ! cmp -s "$udev_src" "$udev_dst"; then
+      ui_err "Ledger udev rules drift: $udev_dst"
+      issues=$((issues + 1))
+    fi
   fi
 
   local current_shell

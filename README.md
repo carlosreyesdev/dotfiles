@@ -10,8 +10,9 @@ Personal Linux dotfiles and hardware-agnostic, profile-based machine setup manag
   - `brew/` — Distro-agnostic CLI tools and Nerd Fonts (`core.Brewfile`, `dev.Brewfile`) via Homebrew (Linuxbrew).
   - `mise/` — Development runtimes and CLIs (`dev.toml`, synced to `~/.config/mise/conf.d/dev.toml`).
   - `flatpak/` — GUI applications from Flathub (`core.txt`, `dev.txt`, `gaming.txt`, `cc.txt`).
-  - `appimage/` — AppImage applications integrated via Gear Lever (`dev.txt`).
+  - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`, `dev.txt`).
   - `gnome/` — Portable GNOME Shell extensions (`extensions.txt`).
+- `system/` — System-wide configuration templates (such as Ledger USB `udev` rules in `system/udev/20-hw1.rules`).
 - `desktop/gnome/dconf/` — Curated, hardware-agnostic GNOME `dconf` subtrees.
 - `scripts/` — Shared UI helpers (`ui.sh`) and idempotent convergence modules (`scripts/lib/*.sh`).
 - `tests/` — Ephemeral Docker E2E bootstrap test runner (`e2e.sh`).
@@ -22,7 +23,7 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 
 | Profile | Included |
 | --- | --- |
-| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks, core AppImages (`Ledger Wallet`) |
 | `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`Orca`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
@@ -54,7 +55,7 @@ Or run non-interactively:
 
 `dotfiles sync` converges state in strict order so prerequisites are ready before downstream steps:
 
-1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), and default `zsh` shell.
+1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), Ledger USB `udev` rules, and default `zsh` shell.
 2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
 3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
 4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + OpenCode v2.

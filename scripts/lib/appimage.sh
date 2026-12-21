@@ -158,10 +158,12 @@ appimage_doctor() {
   ui_step "AppImage apps (Gear Lever)"
   local issues=0 extras=0
 
-  local declared_ids=() entry id _u64 _uarm
+  local declared_ids=() entry id u64 uarm url
   while IFS= read -r entry; do
     [ -n "$entry" ] || continue
-    IFS='|' read -r id _u64 _uarm <<< "$entry"
+    IFS='|' read -r id u64 uarm <<< "$entry"
+    url="$(_appimage_url_for_arch "$u64" "$uarm" || true)"
+    [ -n "$url" ] || continue
     declared_ids+=("$id")
   done < <(_appimage_declared_entries)
 

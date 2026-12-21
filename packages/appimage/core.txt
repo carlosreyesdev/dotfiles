@@ -1,0 +1,4 @@
+# Core AppImage applications integrated via Gear Lever (~/AppImages).
+# Format: <id> <url_x86_64> [url_arm64]
+
+ledger_wallet https://download.live.ledger.com/latest/linux
