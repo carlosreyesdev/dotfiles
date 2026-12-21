@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "opencode/gemini-4-neon",
+  "model": "opencode-go/glm-5.3",
   "websearch": {
     "provider": "firecrawl",
   },
