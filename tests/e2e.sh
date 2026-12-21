@@ -161,7 +161,7 @@ run_smoke_checks() {
   zsh -ic 'exit 0'
 
   echo "[e2e:$distro] Verifying dotfiles doctor (--strict)..."
-  dotfiles doctor --strict --profiles "$profiles" --skip-flatpak --skip-gnome --skip-desktop-apps
+  dotfiles doctor --strict --profiles "$profiles" --skip-gnome --skip-desktop-apps
 
   echo "[e2e:$distro] Verifying clean chezmoi status..."
   local status_out
@@ -188,7 +188,6 @@ run_as_user() {
     /dotfiles/bin/dotfiles sync \
       --profiles "$profiles" \
       --yes \
-      --skip-flatpak \
       --skip-gnome \
       --skip-desktop-apps
 
@@ -196,7 +195,6 @@ run_as_user() {
     /dotfiles/bin/dotfiles sync \
       --profiles "$profiles" \
       --yes \
-      --skip-flatpak \
       --skip-gnome \
       --skip-desktop-apps
 

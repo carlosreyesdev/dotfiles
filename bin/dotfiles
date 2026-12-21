@@ -35,6 +35,8 @@ fi
 # shellcheck disable=SC1091
 . "$REPO_ROOT/scripts/lib/flatpak.sh"
 # shellcheck disable=SC1091
+. "$REPO_ROOT/scripts/lib/appimage.sh"
+# shellcheck disable=SC1091
 . "$REPO_ROOT/scripts/lib/apps.sh"
 # shellcheck disable=SC1091
 . "$REPO_ROOT/scripts/lib/gnome.sh"
@@ -47,7 +49,6 @@ CONFIG_FILE="$CONFIG_DIR/config"
 ACTIVE_PROFILES=()
 ENABLE_DOCKER="true"
 NON_INTERACTIVE="false"
-SKIP_FLATPAK="false"
 SKIP_GNOME="false"
 SKIP_DESKTOP_APPS="false"
 DOCTOR_STRICT="false"
@@ -64,7 +65,7 @@ Usage:
 
 Profiles:
   core      Base CLI tools, shell, Tailscale, Kitty (desktop), Hermes (always active)
-  dev       Docker, mise + language runtimes, OpenCode, SSH keys, agent skills
+  dev       Docker, mise + language runtimes, OpenCode, Orca, SSH keys, agent skills
   gaming    Gaming Flatpak apps (Steam, Heroic, Prism Launcher)
   cc        Content creation Flatpak apps (OBS Studio)
   gnome     GNOME extensions (gext) and curated dconf settings
@@ -72,9 +73,8 @@ Profiles:
 Options:
   --profiles LIST         Comma-separated profiles (e.g. core,dev,gnome)
   --yes                   Non-interactive mode (no prompts)
-  --skip-flatpak          Skip Flatpak sync/doctor checks
   --skip-gnome            Skip GNOME sync/doctor checks
-  --skip-desktop-apps     Skip Kitty and Hermes Agent/Desktop sync/doctor checks
+  --skip-desktop-apps     Skip desktop apps (Kitty, Hermes, Flatpak, AppImage) sync/doctor checks
   --strict                (doctor) Also exit non-zero when undeclared extras exist
   -h, --help              Show this help
 EOF
@@ -294,10 +294,11 @@ cmd_sync() {
 
   _run_step "apps" apps_sync
 
-  if [ "$SKIP_FLATPAK" = "true" ]; then
-    skipped+=("flatpak")
+  if [ "$SKIP_DESKTOP_APPS" = "true" ]; then
+    skipped+=("flatpak" "appimage")
   else
     _run_step "flatpak" flatpak_sync
+    _run_step "appimage" appimage_sync
   fi
 
   if ! profile_active gnome || [ "$SKIP_GNOME" = "true" ]; then
@@ -327,6 +328,7 @@ cmd_doctor() {
   mise_doctor     || failed=1
   apps_doctor     || failed=1
   flatpak_doctor  || failed=1
+  appimage_doctor || failed=1
   gnome_doctor    || failed=1
 
   ui_section "Doctor Summary"
@@ -348,10 +350,11 @@ cmd_prune() {
   ui_info "Only explicitly selected extras will be removed. Unmanaged system packages are never touched."
 
   local failed=0
-  brew_prune    || failed=1
-  mise_prune    || failed=1
-  flatpak_prune || failed=1
-  gnome_prune   || failed=1
+  brew_prune     || failed=1
+  mise_prune     || failed=1
+  flatpak_prune  || failed=1
+  appimage_prune || failed=1
+  gnome_prune    || failed=1
 
   return "$failed"
 }
@@ -424,10 +427,6 @@ while [ $# -gt 0 ]; do
       ;;
     --yes|-y)
       NON_INTERACTIVE="true"
-      shift
-      ;;
-    --skip-flatpak)
-      SKIP_FLATPAK="true"
       shift
       ;;
     --skip-gnome)

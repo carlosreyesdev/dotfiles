@@ -19,6 +19,23 @@ _system_apt_installed() {
   [ "$status" = "install ok installed" ]
 }
 
+_system_has_libfuse2() {
+  local ldconfig_bin="" out
+  if command -v ldconfig >/dev/null 2>&1; then
+    ldconfig_bin="$(command -v ldconfig)"
+  elif [ -x /sbin/ldconfig ]; then
+    ldconfig_bin="/sbin/ldconfig"
+  elif [ -x /usr/sbin/ldconfig ]; then
+    ldconfig_bin="/usr/sbin/ldconfig"
+  fi
+  [ -n "$ldconfig_bin" ] || return 1
+  out="$("$ldconfig_bin" -p 2>/dev/null || true)"
+  case "$out" in
+    *libfuse.so.2*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 _system_find_zsh() {
   local raw resolved candidate
   raw="$(command -v zsh 2>/dev/null || true)"
@@ -48,15 +65,25 @@ system_sync() {
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
         req_pkgs+=(python3-nautilus)
       fi
-      local missing=() pkg
+      local missing=() pkg need_libfuse2=false
       for pkg in "${req_pkgs[@]}"; do
         if ! _system_apt_installed "$pkg"; then
           missing+=("$pkg")
         fi
       done
-      if [ "${#missing[@]}" -gt 0 ]; then
-        ui_step "Install missing apt packages (${#missing[@]})"
+      if ! _system_apt_installed libfuse2t64 && ! _system_apt_installed libfuse2; then
+        need_libfuse2=true
+      fi
+      if [ "${#missing[@]}" -gt 0 ] || [ "$need_libfuse2" = true ]; then
         sudo apt-get update
+        if [ "$need_libfuse2" = true ]; then
+          if apt-cache show libfuse2t64 >/dev/null 2>&1; then
+            missing+=(libfuse2t64)
+          else
+            missing+=(libfuse2)
+          fi
+        fi
+        ui_step "Install missing apt packages (${#missing[@]})"
         sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}"
       else
         ui_ok "Base apt packages already installed"
@@ -82,7 +109,7 @@ system_sync() {
     dnf)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg2 openssh-clients
-        cmake pkgconf-pkg-config flatpak fontconfig unzip zip xz
+        cmake pkgconf-pkg-config flatpak fuse-libs fontconfig unzip zip xz
       )
       if profile_active gnome && [ "${SKIP_GNOME:-false}" != "true" ]; then
         req_pkgs+=(nautilus-python)
@@ -123,7 +150,7 @@ system_sync() {
     pacman)
       local req_pkgs=(
         zsh git curl wget ca-certificates gnupg openssh
-        cmake pkgconf flatpak fontconfig unzip zip tailscale
+        cmake pkgconf flatpak fuse2 fontconfig unzip zip tailscale
       )
       if profile_active dev; then
         req_pkgs+=(docker docker-compose)
@@ -221,6 +248,11 @@ system_doctor() {
       issues=$((issues + 1))
     fi
   done
+
+  if ! _system_has_libfuse2; then
+    ui_err "Missing FUSE2 library: libfuse.so.2 (required for AppImages)"
+    issues=$((issues + 1))
+  fi
 
   local current_shell
   current_shell="$(getent passwd "$current_user" | cut -d: -f7)"

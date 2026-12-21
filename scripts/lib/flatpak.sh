@@ -24,8 +24,8 @@ _flatpak_installed_user_apps() {
 }
 
 flatpak_sync() {
-  if [ "${SKIP_FLATPAK:-false}" = "true" ]; then
-    ui_info "Skipping Flatpak apps (--skip-flatpak)."
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    ui_info "Skipping Flatpak apps (--skip-desktop-apps)."
     return 0
   fi
 
@@ -74,8 +74,8 @@ flatpak_sync() {
 }
 
 flatpak_doctor() {
-  if [ "${SKIP_FLATPAK:-false}" = "true" ]; then
-    ui_info "Flatpak checks skipped (--skip-flatpak)."
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    ui_info "Flatpak checks skipped (--skip-desktop-apps)."
     return 0
   fi
 
