@@ -5,6 +5,5 @@ color-scheme='prefer-dark'
 cursor-size=24
 document-font-name='Geist 11'
 font-name='Geist 11'
-icon-theme='Adwaita'
 monospace-font-name='CommitMono Nerd Font Mono 12'
 show-battery-percentage=true
