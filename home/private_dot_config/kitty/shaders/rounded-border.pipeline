@@ -1,0 +1,25 @@
+# Rounded window corners + Ayu Dark border (focus-aware, static redraws only).
+# Colors are linear RGB equivalents of ayu.conf active/inactive_border_color:
+#   active   #5a6673 -> (0.1022, 0.1329, 0.1714)
+#   inactive #243340 -> (0.0176, 0.0331, 0.0513)
+
+var float CORNER_RADIUS = 12.0
+var float BORDER_WIDTH = 1.5
+
+# Always-active base pass: clips outer corners and draws the inactive border.
+startgroup
+    animation_step 0
+    var float3 BORDER_COLOR = float3(0.0176, 0.0331, 0.0513)
+    shaders rounded-border
+endgroup
+
+# Focus pass: upgrades the border color to active while the OS window has focus.
+startgroup
+    animation_start os-window-focus-in
+    animation_stop os-window-focus-out
+    animation_step 0
+    var bool IS_ACTIVE_PASS = true
+    var float3 BORDER_COLOR = float3(0.1022, 0.1329, 0.1714)
+    var float3 INACTIVE_COLOR = float3(0.0176, 0.0331, 0.0513)
+    shaders rounded-border
+endgroup
