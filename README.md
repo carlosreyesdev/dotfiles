@@ -23,7 +23,7 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 
 | Profile | Included |
 | --- | --- |
-| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & Nerd Font (`gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
 | `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`Orca`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
@@ -55,7 +55,7 @@ Or run non-interactively:
 
 `dotfiles sync` converges state in strict order so prerequisites are ready before downstream steps:
 
-1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), native desktop browsers (`Chrome`, `Edge`, `Brave`), Ledger USB `udev` rules, and default `zsh` shell.
+1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), native desktop browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, and default `zsh` shell.
 2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
 3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
 4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + OpenCode v2.

@@ -90,7 +90,7 @@ _system_aur_helper() {
   fi
 }
 
-_system_browser_arch() {
+_system_native_arch() {
   case "$(uname -m)" in
     x86_64|amd64)  echo "amd64" ;;
     aarch64|arm64) echo "arm64" ;;
@@ -128,7 +128,7 @@ _system_sync_browsers() {
 
   local pm="$1"
   local arch
-  arch="$(_system_browser_arch)"
+  arch="$(_system_native_arch)"
   if [ "$arch" = "unsupported" ]; then
     ui_warn "Skipping native browsers (unsupported architecture: $(uname -m))"
     return 0
@@ -352,6 +352,193 @@ EOF
   return 0
 }
 
+_system_protonvpn_deb_url() {
+  local rel_path=""
+  rel_path="$(curl -fsSL https://repo.protonvpn.com/debian/dists/stable/main/binary-all/Packages 2>/dev/null | awk '
+    /^Package: protonvpn-stable-release$/ { in_pkg=1; ver=""; next }
+    /^Package: / { in_pkg=0 }
+    in_pkg && /^Version:/ { ver=$2 }
+    in_pkg && /^Filename:/ && ver != "" { print ver, $2 }
+  ' | sort -V | tail -n1 | awk '{print $2}' || true)"
+  case "$rel_path" in
+    dists/stable/main/binary-all/protonvpn-stable-release_*.deb)
+      printf 'https://repo.protonvpn.com/debian/%s\n' "$rel_path"
+      ;;
+    *)
+      printf '%s\n' "https://repo.protonvpn.com/debian/dists/stable/main/binary-all/protonvpn-stable-release_1.0.10_all.deb"
+      ;;
+  esac
+}
+
+_system_protonvpn_rpm_url() {
+  local fedora_ver="$1"
+  local base_url="https://repo.protonvpn.com/fedora-${fedora_ver}-stable/protonvpn-stable-release"
+  local rpm_name=""
+  rpm_name="$(curl -fsSL "${base_url}/" 2>/dev/null \
+    | grep -oE 'protonvpn-stable-release-[0-9][^"<> ]*\.noarch\.rpm' \
+    | sort -Vu | tail -n1 || true)"
+  if [ -n "$rpm_name" ]; then
+    printf '%s/%s\n' "$base_url" "$rpm_name"
+  else
+    printf '%s/%s\n' "$base_url" "protonvpn-stable-release-1.0.5-1.noarch.rpm"
+  fi
+}
+
+_system_protonvpn_daemon_unit() {
+  local unit
+  for unit in me.proton.vpn.split_tunneling.service proton.VPN.service; do
+    if systemctl list-unit-files "$unit" >/dev/null 2>&1; then
+      printf '%s\n' "$unit"
+      return 0
+    fi
+  done
+  return 1
+}
+
+_system_sync_protonvpn() {
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    return 0
+  fi
+
+  local pm="$1"
+  local arch
+  arch="$(_system_native_arch)"
+  if [ "$arch" = "unsupported" ]; then
+    ui_warn "Skipping Proton VPN (unsupported architecture: $(uname -m))"
+    return 0
+  fi
+
+  case "$pm" in
+    apt)
+      if _system_apt_installed proton-vpn-gnome-desktop; then
+        ui_ok "Proton VPN already installed (proton-vpn-gnome-desktop)"
+      else
+        if ! _system_apt_installed protonvpn-stable-release \
+          && ! _system_apt_installed protonvpn-beta-release \
+          && [ ! -f /etc/apt/sources.list.d/protonvpn-stable.sources ] \
+          && [ ! -f /etc/apt/sources.list.d/protonvpn-stable.list ] \
+          && [ ! -f /etc/apt/sources.list.d/protonvpn-beta.sources ] \
+          && [ ! -f /etc/apt/sources.list.d/protonvpn-beta.list ]; then
+          local deb_url tmp_deb
+          deb_url="$(_system_protonvpn_deb_url)"
+          tmp_deb="$(mktemp /tmp/protonvpn-stable-release.XXXXXX.deb)" || {
+            ui_err "Failed to create temporary file for Proton VPN repo package"
+            return 1
+          }
+          ui_step "Add Proton VPN apt repository"
+          if ! curl -fsSL -o "$tmp_deb" "$deb_url"; then
+            rm -f "$tmp_deb"
+            ui_err "Failed to download Proton VPN repo package ($deb_url)"
+            return 1
+          fi
+          chmod 644 "$tmp_deb"
+          if ! sudo apt-get update || ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$tmp_deb"; then
+            rm -f "$tmp_deb"
+            ui_err "Failed to install Proton VPN apt repository package"
+            return 1
+          fi
+          rm -f "$tmp_deb"
+        fi
+
+        ui_step "Install Proton VPN (proton-vpn-gnome-desktop)"
+        if ! sudo apt-get update || ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y proton-vpn-gnome-desktop; then
+          ui_err "Failed to install Proton VPN (proton-vpn-gnome-desktop)"
+          return 1
+        fi
+      fi
+      ;;
+
+    dnf)
+      if rpm -q proton-vpn-gnome-desktop >/dev/null 2>&1; then
+        ui_ok "Proton VPN already installed (proton-vpn-gnome-desktop)"
+      else
+        if _system_dnf_repo_exists protonvpn-fedora-stable; then
+          if ! _system_dnf_enable_repo protonvpn-fedora-stable; then
+            ui_err "Failed to enable Proton VPN dnf repository"
+            return 1
+          fi
+        elif _system_dnf_repo_exists protonvpn-fedora-unstable; then
+          :
+        else
+          local fedora_ver=""
+          if command -v rpm >/dev/null 2>&1; then
+            fedora_ver="$(rpm -E %fedora 2>/dev/null || true)"
+          fi
+          if [ -z "$fedora_ver" ] || [ "$fedora_ver" = "%fedora" ]; then
+            if [ -r /etc/os-release ]; then
+              # shellcheck disable=SC1091
+              fedora_ver="$(. /etc/os-release && printf '%s' "${VERSION_ID:-}")"
+            fi
+          fi
+          case "$fedora_ver" in
+            ''|*[!0-9]*)
+              ui_err "Unable to determine Fedora version for Proton VPN repository"
+              return 1
+              ;;
+          esac
+
+          local rpm_url tmp_rpm
+          rpm_url="$(_system_protonvpn_rpm_url "$fedora_ver")"
+          tmp_rpm="$(mktemp /tmp/protonvpn-stable-release.XXXXXX.rpm)" || {
+            ui_err "Failed to create temporary file for Proton VPN repo package"
+            return 1
+          }
+          ui_step "Add Proton VPN dnf repository (Fedora $fedora_ver)"
+          if ! curl -fsSL -o "$tmp_rpm" "$rpm_url"; then
+            rm -f "$tmp_rpm"
+            ui_err "Failed to download Proton VPN repo package ($rpm_url)"
+            return 1
+          fi
+          if ! sudo dnf install -y "$tmp_rpm"; then
+            rm -f "$tmp_rpm"
+            ui_err "Failed to install Proton VPN dnf repository package"
+            return 1
+          fi
+          rm -f "$tmp_rpm"
+        fi
+
+        ui_step "Install Proton VPN (proton-vpn-gnome-desktop)"
+        if ! sudo dnf install -y --refresh proton-vpn-gnome-desktop; then
+          ui_err "Failed to install Proton VPN (proton-vpn-gnome-desktop)"
+          return 1
+        fi
+      fi
+      ;;
+
+    pacman)
+      local desired=(proton-vpn-gtk-app proton-vpn-cli)
+      local missing=() pkg
+      for pkg in "${desired[@]}"; do
+        if ! pacman -Qq "$pkg" >/dev/null 2>&1; then
+          missing+=("$pkg")
+        fi
+      done
+      if [ "${#missing[@]}" -eq 0 ]; then
+        ui_ok "Proton VPN already installed (${desired[*]})"
+      else
+        if ! pacman -T org.freedesktop.secrets >/dev/null 2>&1; then
+          missing+=(gnome-keyring)
+        fi
+        ui_step "Install Proton VPN (${missing[*]})"
+        if ! sudo pacman -Syu --noconfirm --needed "${missing[@]}"; then
+          ui_err "Failed to install Proton VPN (${missing[*]})"
+          return 1
+        fi
+      fi
+      ;;
+  esac
+
+  local daemon_unit=""
+  if has_systemd && daemon_unit="$(_system_protonvpn_daemon_unit)"; then
+    if ! systemctl is-enabled "$daemon_unit" >/dev/null 2>&1; then
+      ui_step "Enable $daemon_unit"
+      sudo systemctl enable --now "$daemon_unit" || return 1
+    fi
+  fi
+
+  return 0
+}
+
 _system_find_zsh() {
   local raw resolved candidate
   raw="$(command -v zsh 2>/dev/null || true)"
@@ -525,6 +712,9 @@ system_sync() {
   # Native desktop browsers (Chrome, Edge, Brave)
   _system_sync_browsers "$pm" || failed=1
 
+  # Proton VPN (native GUI + CLI)
+  _system_sync_protonvpn "$pm" || failed=1
+
   # Ledger USB udev rules
   _system_sync_udev_rules || failed=1
 
@@ -577,11 +767,11 @@ system_doctor() {
   fi
 
   if [ "${SKIP_DESKTOP_APPS:-false}" != "true" ]; then
-    local browser_arch pm
-    browser_arch="$(_system_browser_arch)"
+    local native_arch pm
+    native_arch="$(_system_native_arch)"
     pm="$(_system_detect_pm)"
     local missing_browsers=()
-    if [ "$browser_arch" = "amd64" ]; then
+    if [ "$native_arch" = "amd64" ]; then
       if ! command -v google-chrome-stable >/dev/null 2>&1 && ! command -v google-chrome >/dev/null 2>&1; then
         missing_browsers+=("google-chrome-stable")
       fi
@@ -589,7 +779,7 @@ system_doctor() {
         missing_browsers+=("microsoft-edge-stable")
       fi
     fi
-    if [ "$browser_arch" = "amd64" ] || [ "$browser_arch" = "arm64" ]; then
+    if [ "$native_arch" = "amd64" ] || [ "$native_arch" = "arm64" ]; then
       if ! command -v brave-browser >/dev/null 2>&1 && ! command -v brave >/dev/null 2>&1; then
         missing_browsers+=("brave-browser")
       fi
@@ -603,6 +793,24 @@ system_doctor() {
           ui_err "Missing native browser: $b"
           issues=$((issues + 1))
         done
+      fi
+    fi
+
+    if [ "$native_arch" = "amd64" ] || [ "$native_arch" = "arm64" ]; then
+      if ! command -v protonvpn-app >/dev/null 2>&1; then
+        ui_err "Missing Proton VPN app: protonvpn-app"
+        issues=$((issues + 1))
+      fi
+      if ! command -v protonvpn >/dev/null 2>&1; then
+        ui_err "Missing Proton VPN CLI: protonvpn"
+        issues=$((issues + 1))
+      fi
+      local pvpn_unit=""
+      if has_systemd && pvpn_unit="$(_system_protonvpn_daemon_unit)"; then
+        if ! systemctl is-enabled "$pvpn_unit" >/dev/null 2>&1; then
+          ui_err "$pvpn_unit is not enabled"
+          issues=$((issues + 1))
+        fi
       fi
     fi
 
