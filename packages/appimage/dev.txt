@@ -1,4 +1,0 @@
-# Development AppImage applications integrated via Gear Lever (~/AppImages).
-# Format: <id> <url_x86_64> [url_arm64]
-
-orca https://github.com/stablyai/orca/releases/latest/download/orca-linux.AppImage https://github.com/stablyai/orca/releases/latest/download/orca-linux-arm64.AppImage

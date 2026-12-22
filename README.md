@@ -10,7 +10,7 @@ Personal Linux dotfiles and hardware-agnostic, profile-based machine setup manag
   - `brew/` — Distro-agnostic CLI tools and fonts (`core.Brewfile`, `dev.Brewfile`) via Homebrew (Linuxbrew).
   - `mise/` — Development runtimes and CLIs (`dev.toml`, synced to `~/.config/mise/conf.d/dev.toml`).
   - `flatpak/` — GUI applications from Flathub (`core.txt`, `dev.txt`, `gaming.txt`, `cc.txt`).
-  - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`, `dev.txt`).
+  - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`).
   - `gnome/` — Portable GNOME Shell extensions (`extensions.txt`).
 - `system/` — System-wide configuration templates (such as Ledger USB `udev` rules in `system/udev/20-hw1.rules`).
 - `desktop/gnome/dconf/` — Curated, hardware-agnostic GNOME `dconf` subtrees.
@@ -24,7 +24,7 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 | Profile | Included |
 | --- | --- |
 | `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
-| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`, `agy`, `copilot`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`Orca`) |
+| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`, `agy`, `copilot`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
 | `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), Nautilus "Open in Terminal" extension (`nautilus-python`), curated `dconf` settings |
