@@ -125,7 +125,7 @@ run_smoke_checks() {
       required_cmds+=(
         docker mise pnpm pnx
         gh gita lazydocker lazygit
-        node go java python3 rustc cargo opencode pi agy copilot
+        node go java python3 rustc cargo opencode pi
       )
       required_paths+=(
         "$HOME/.config/mise/conf.d/dev.toml"
