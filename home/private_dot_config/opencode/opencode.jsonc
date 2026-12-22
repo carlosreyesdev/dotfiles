@@ -4,7 +4,4 @@
   "websearch": {
     "provider": "firecrawl",
   },
-  "worktree": {
-    "directory": "repos/personal/.worktrees",
-  },
 }
