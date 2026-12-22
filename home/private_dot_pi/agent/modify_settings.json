@@ -1,0 +1,12 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $existing := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- $settings := dict
+  "defaultProvider" "github-copilot"
+  "defaultModel" "claude-opus-5.5"
+  "markdown" (dict "mermaid" "streaming")
+  "hideThinkingBlock" true
+  "tuiMode" "fullscreen" -}}
+{{- with get $existing "lastChangelogVersion" -}}
+{{- $settings = setValueAtPath "lastChangelogVersion" . $settings -}}
+{{- end -}}
+{{- $settings | toPrettyJson | trim -}}
