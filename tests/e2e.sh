@@ -125,13 +125,12 @@ run_smoke_checks() {
       required_cmds+=(
         docker mise pnpm pnx
         gh gita lazydocker lazygit
-        node go java python3 rustc cargo opencode pi agy copilot herdr
+        node go java python3 rustc cargo opencode pi agy copilot
       )
       required_paths+=(
         "$HOME/.config/mise/conf.d/dev.toml"
         "$HOME/.agents/skills/find-skills"
         "$HOME/.agents/skills/find-docs"
-        "$HOME/.agents/skills/herdr"
         "$HOME/.pi/agent/settings.json"
       )
       ;;

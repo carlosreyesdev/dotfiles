@@ -10,7 +10,7 @@ Personal Linux dotfiles and hardware-agnostic, profile-based machine setup manag
   - `brew/` — Distro-agnostic CLI tools and fonts (`core.Brewfile`, `dev.Brewfile`) via Homebrew (Linuxbrew).
   - `mise/` — Development runtimes and CLIs (`dev.toml`, synced to `~/.config/mise/conf.d/dev.toml`).
   - `flatpak/` — GUI applications from Flathub (`core.txt`, `dev.txt`, `gaming.txt`, `cc.txt`).
-  - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`).
+  - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`, `dev.txt`).
   - `gnome/` — Portable GNOME Shell extensions (`extensions.txt`).
 - `system/` — System-wide configuration templates (such as Ledger USB `udev` rules in `system/udev/20-hw1.rules`).
 - `desktop/gnome/dconf/` — Curated, hardware-agnostic GNOME `dconf` subtrees.
@@ -24,7 +24,7 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 | Profile | Included |
 | --- | --- |
 | `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
-| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`, `agy`, `copilot`, `herdr`), SSH keys, global agent skills (`find-skills`, `find-docs`, `herdr`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
+| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`, `agy`, `copilot`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`T3 Code`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
 | `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), Nautilus "Open in Terminal" extension (`nautilus-python`), curated `dconf` settings |
@@ -58,7 +58,7 @@ Or run non-interactively:
 1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), native desktop browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, and default `zsh` shell.
 2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
 3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
-4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + dev CLIs (OpenCode v2, Pi, agy, copilot, herdr).
+4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + dev CLIs (OpenCode v2, Pi, agy, copilot).
 5. **`apps`** — Kitty (`core`, desktop sessions), interactive `ed25519` SSH keys and global agent skills (`dev`).
 6. **`flatpak`** — Flathub `--user` remote, active profile Flatpak apps, and `Junction` as default web browser (`xdg-settings`).
 7. **`appimage`** — Active profile AppImage apps integrated via Gear Lever (`~/AppImages`).

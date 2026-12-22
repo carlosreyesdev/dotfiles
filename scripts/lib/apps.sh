@@ -14,7 +14,6 @@ XDG_TERMINAL_EXEC_BIN="$HOME/.local/bin/xdg-terminal-exec"
 _APPS_AGENT_SKILLS=(
   "find-skills:vercel-labs/skills@find-skills"
   "find-docs:upstash/context7@find-docs"
-  "herdr:herdrdev/herdr@herdr"
 )
 
 _APPS_SSH_KEYS=(
