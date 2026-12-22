@@ -64,7 +64,7 @@ Usage:
   dotfiles prune [options]          Interactive cleanup of undeclared extras
 
 Profiles:
-  core      Base CLI tools, shell, Tailscale, Kitty (desktop), Hermes (always active)
+  core      Base CLI tools, shell, Tailscale, Kitty (desktop)
   dev       Docker, mise + language runtimes, OpenCode, Pi, Orca, SSH keys, agent skills
   gaming    Gaming Flatpak apps (Steam, Heroic, Prism Launcher)
   cc        Content creation Flatpak apps (OBS Studio)
@@ -74,7 +74,7 @@ Options:
   --profiles LIST         Comma-separated profiles (e.g. core,dev,gnome)
   --yes                   Non-interactive mode (no prompts)
   --skip-gnome            Skip GNOME sync/doctor checks
-  --skip-desktop-apps     Skip desktop apps (Kitty, Hermes, Flatpak, AppImage) sync/doctor checks
+  --skip-desktop-apps     Skip desktop apps (Kitty, Flatpak, AppImage) sync/doctor checks
   --strict                (doctor) Also exit non-zero when undeclared extras exist
   -h, --help              Show this help
 EOF

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repo-specific guidance for `dotfiles`. Global agent instructions live in `home/dot_agents/AGENTS.md` (`~/.agents/AGENTS.md`) and are symlinked to each agent's native location (`~/.config/opencode/AGENTS.md`, `~/.pi/agent/AGENTS.md`); they are not instructions for this repository.
+Repo-specific guidance for `dotfiles`.
 
 ## Architecture & Boundaries
 
@@ -16,10 +16,10 @@ Repo-specific guidance for `dotfiles`. Global agent instructions live in `home/d
 ## Conventions & Gotchas
 
 - **Host safety**: This checkout is typically live on the host via `~/.local/bin/dotfiles` and chezmoi's `sourceDir`. Do not run `dotfiles sync` or `chezmoi apply` against the host to test changes; use read-only checks or `./tests/e2e.sh`.
-- **Idempotency & zero drift**: CI runs `dotfiles sync` twice, then `dotfiles doctor --strict` and requires empty `chezmoi status`. If an external installer mutates managed dotfiles (like Hermes appending to shell rc files in `scripts/lib/apps.sh`), restore them with `chezmoi apply --force`.
+- **Idempotency & zero drift**: CI runs `dotfiles sync` twice, then `dotfiles doctor --strict` and requires empty `chezmoi status`. If an external installer mutates managed dotfiles (for example appending to shell rc files), restore them with `chezmoi apply --force`.
 - **Cross-distro support**: `scripts/lib/system.sh` supports `apt`, `dnf`, and `pacman`—keep package name mappings aligned across all three. In `scripts/lib/gnome.sh`, `dash-to-dock@micxgx.gmail.com` and `appindicatorsupport@rgcjonas.gmail.com` are added dynamically when `/etc/os-release` `ID != ubuntu`; do not add Ubuntu-bundled extensions to `packages/gnome/extensions.txt`.
 - **POSIX shell env**: `home/private_dot_config/shell/env.sh` is sourced by both `bash` and `zsh` (`emulate sh -c`). Keep it POSIX `sh`-compliant and idempotent on `PATH`.
-- **Environment variables**: Add new environment variables to `home/private_dot_config/shell/env.sh`, not to shell rc files. When an external installer appends a `PATH` or env block to managed shell rc files (like Hermes `install.sh` in `scripts/lib/apps.sh`), restore those files with `chezmoi apply --force` so `chezmoi status` stays clean.
+- **Environment variables**: Add new environment variables to `home/private_dot_config/shell/env.sh`, not to shell rc files. When an external installer appends a `PATH` or env block to managed shell rc files, restore those files with `chezmoi apply --force` so `chezmoi status` stays clean.
 - **Keep E2E assertions in sync**: Adding or removing packages/tools/dotfiles in `packages/`, `scripts/lib/system.sh`, or `scripts/lib/apps.sh` may require updating `system_doctor` and the hardcoded `required_cmds`/`required_paths` lists in `tests/e2e.sh`.
 - **Hardware-agnostic & secret-free**: Never commit machine-specific hardware configs (monitors, GPU/hardware `dconf` keys) or intentionally excluded local files (`~/.config/dotfiles/{profiles,config}`, `~/.config/shell/secrets.sh`, `~/.config/git/local.gitconfig`, `~/.ssh/config.local`, `~/.ssh/id_*`, `~/.config/opencode/service.json`, `~/.config/gita/`).
 - **ShellCheck**: Scripts maintain `# shellcheck disable=...` directives; keep new shell code ShellCheck-clean.
@@ -45,5 +45,5 @@ Ephemeral Docker E2E tests (mounts repo `:ro`, host untouched, requires Docker):
 ./tests/e2e.sh --clean-cache         # remove cached Linuxbrew Docker volumes
 ```
 
-- **E2E coverage gap**: `tests/e2e.sh` passes `--skip-gnome --skip-desktop-apps`, so Flatpak apps, AppImages, GNOME extensions/`dconf`, Kitty, and Hermes Agent/Desktop are not exercised in Docker.
+- **E2E coverage gap**: `tests/e2e.sh` passes `--skip-gnome --skip-desktop-apps`, so Flatpak apps, AppImages, GNOME extensions/`dconf`, and Kitty are not exercised in Docker.
 - **CI**: `.github/workflows/e2e.yml` is `workflow_dispatch` only (does not run automatically on push or PR).

@@ -129,11 +129,8 @@ run_smoke_checks() {
       )
       required_paths+=(
         "$HOME/.config/mise/conf.d/dev.toml"
-        "$HOME/.agents/AGENTS.md"
         "$HOME/.agents/skills/find-skills"
         "$HOME/.agents/skills/find-docs"
-        "$HOME/.config/opencode/AGENTS.md"
-        "$HOME/.pi/agent/AGENTS.md"
         "$HOME/.pi/agent/settings.json"
       )
       ;;

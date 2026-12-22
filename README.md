@@ -23,8 +23,8 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 
 | Profile | Included |
 | --- | --- |
-| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), Hermes Agent + Desktop, core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
-| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`, `agy`, `copilot`), shared global `AGENTS.md` (`~/.agents/AGENTS.md` symlinked for OpenCode and Pi), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`Orca`) |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
+| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`, `agy`, `copilot`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`), dev AppImages (`Orca`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
 | `cc` | Content creation Flatpaks (`OBS Studio`) |
 | `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), Nautilus "Open in Terminal" extension (`nautilus-python`), curated `dconf` settings |
@@ -59,7 +59,7 @@ Or run non-interactively:
 2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
 3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
 4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + dev CLIs (OpenCode v2, Pi, agy, copilot).
-5. **`apps`** — Kitty (`core`, desktop sessions), Hermes Agent + Desktop (`core`), interactive `ed25519` SSH keys and global agent skills (`dev`).
+5. **`apps`** — Kitty (`core`, desktop sessions), interactive `ed25519` SSH keys and global agent skills (`dev`).
 6. **`flatpak`** — Flathub `--user` remote, active profile Flatpak apps, and `Junction` as default web browser (`xdg-settings`).
 7. **`appimage`** — Active profile AppImage apps integrated via Gear Lever (`~/AppImages`).
 8. **`gnome`** (`gnome`) — `gext`, GNOME extensions, and curated `dconf` settings when GNOME + DBus are active.
@@ -104,6 +104,6 @@ Test the full CLI/toolchain bootstrap end-to-end in ephemeral Docker containers 
 ./tests/e2e.sh --clean-cache       # Remove cached Docker volumes
 ```
 
-*(Note: Docker tests pass `--skip-gnome --skip-desktop-apps`; use a KVM VM with snapshots to test desktop GNOME settings, Flatpaks, AppImages, Kitty, and Hermes Desktop end-to-end.)*
+*(Note: Docker tests pass `--skip-gnome --skip-desktop-apps`; use a KVM VM with snapshots to test desktop GNOME settings, Flatpaks, AppImages, and Kitty end-to-end.)*
 
 You can also run the same `--ci` matrix on demand from GitHub Actions via the **E2E Bootstrap** (`workflow_dispatch`) workflow.

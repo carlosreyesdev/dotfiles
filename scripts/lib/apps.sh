@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # User-space apps and credentials:
-# - core: Kitty & xdg-terminal-exec (desktop sessions), Hermes Agent + Desktop
+# - core: Kitty & xdg-terminal-exec (desktop sessions)
 # - dev:  ed25519 SSH keys (interactive) + global agent skills via pnx
 
 KITTY_INSTALL_URL="https://sw.kovidgoyal.net/kitty/installer.sh"
@@ -10,9 +10,6 @@ KITTY_DESKTOP_FILE="$HOME/.local/share/applications/kitty.desktop"
 XDG_TERMINAL_EXEC_VERSION="v0.14.4"
 XDG_TERMINAL_EXEC_URL="https://raw.githubusercontent.com/Vladimir-csp/xdg-terminal-exec/${XDG_TERMINAL_EXEC_VERSION}/xdg-terminal-exec"
 XDG_TERMINAL_EXEC_BIN="$HOME/.local/bin/xdg-terminal-exec"
-
-HERMES_INSTALL_URL="https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh"
-HERMES_DESKTOP_FILE="$HOME/.local/share/applications/com.nousresearch.hermes.desktop"
 
 _APPS_AGENT_SKILLS=(
   "find-skills:vercel-labs/skills@find-skills"
@@ -117,55 +114,6 @@ _apps_sync_xdg_terminal_exec() {
   return 0
 }
 
-_apps_sync_hermes() {
-  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
-    ui_info "Skipping Hermes Agent & Desktop (--skip-desktop-apps)."
-    return 0
-  fi
-
-  local want_desktop=false
-  if has_desktop_session; then
-    want_desktop=true
-  fi
-
-  if ! command -v hermes >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/hermes" ]; then
-    local args=(--non-interactive)
-    [ "$want_desktop" = true ] && args+=(--include-desktop)
-
-    ui_step "Install Hermes Agent${want_desktop:+ + Desktop}"
-    if ! curl -fsSL "$HERMES_INSTALL_URL" | bash -s -- "${args[@]}"; then
-      ui_err "Hermes Agent installer failed"
-      return 1
-    fi
-
-    # Hermes install.sh appends a PATH block to shell rc files when it does not
-    # see ~/.local/bin directly in ~/.zshrc/.bashrc. Restore managed dotfiles so
-    # chezmoi status stays clean (env.sh already puts ~/.local/bin on PATH).
-    if command -v chezmoi >/dev/null 2>&1; then
-      chezmoi apply --force \
-        "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.bashrc" "$HOME/.profile" 2>/dev/null || true
-    fi
-  else
-    ui_ok "Hermes Agent already installed"
-  fi
-
-  if [ "$want_desktop" = true ]; then
-    if [ -f "$HERMES_DESKTOP_FILE" ]; then
-      ui_ok "Hermes Desktop already installed"
-    elif command -v hermes >/dev/null 2>&1 || [ -x "$HOME/.local/bin/hermes" ]; then
-      local hermes_bin
-      hermes_bin="$(command -v hermes 2>/dev/null || echo "$HOME/.local/bin/hermes")"
-      ui_step "Build Hermes Desktop app (hermes desktop --build-only)"
-      if ! "$hermes_bin" desktop --build-only; then
-        ui_err "Failed to build Hermes Desktop"
-        return 1
-      fi
-    fi
-  fi
-
-  return 0
-}
-
 _apps_sync_ssh_keys() {
   mkdir -p "$HOME/.ssh"
   chmod 700 "$HOME/.ssh"
@@ -240,7 +188,6 @@ apps_sync() {
 
   _apps_sync_kitty || rc=1
   _apps_sync_xdg_terminal_exec || rc=1
-  _apps_sync_hermes || rc=1
 
   if profile_active dev; then
     _apps_sync_ssh_keys || rc=1
@@ -268,14 +215,6 @@ apps_doctor() {
         ui_err "Missing core desktop tool: xdg-terminal-exec"
         issues=$((issues + 1))
       fi
-    fi
-
-    if ! command -v hermes >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/hermes" ]; then
-      ui_err "Missing core app: hermes"
-      issues=$((issues + 1))
-    elif has_desktop_session && [ ! -f "$HERMES_DESKTOP_FILE" ]; then
-      ui_err "Missing Hermes Desktop entry: $HERMES_DESKTOP_FILE"
-      issues=$((issues + 1))
     fi
   fi
 
