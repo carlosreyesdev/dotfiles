@@ -1,4 +1,4 @@
 # Development AppImage applications integrated via Gear Lever (~/AppImages).
 # Format: <id> <url_x86_64> [url_arm64]
 
-t3_code https://github.com/pingdotgg/t3code/releases/latest/download/T3-Code-x86_64.AppImage https://github.com/pingdotgg/t3code/releases/latest/download/T3-Code-arm64.AppImage
+t3_code_beta https://github.com/pingdotgg/t3code/releases/latest/download/T3-Code-x86_64.AppImage https://github.com/pingdotgg/t3code/releases/latest/download/T3-Code-arm64.AppImage
