@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Repo-specific guidance for `dotfiles`. Global OpenCode instructions in `home/private_dot_config/opencode/AGENTS.md` are a managed dotfile template for `~/.config/opencode/AGENTS.md`, not instructions for this repository.
+Repo-specific guidance for `dotfiles`. Global agent instructions live in `home/dot_agents/AGENTS.md` (`~/.agents/AGENTS.md`) and are symlinked to each agent's native location (`~/.config/opencode/AGENTS.md`, `~/.pi/agent/AGENTS.md`); they are not instructions for this repository.
 
 ## Architecture & Boundaries
 
