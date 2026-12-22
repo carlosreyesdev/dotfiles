@@ -1,12 +1,19 @@
 {{- /* chezmoi:modify-template */ -}}
-{{- $existing := .chezmoi.stdin | default "{}" | fromJson -}}
-{{- $settings := dict
-  "defaultProvider" "opencode-go"
-  "defaultModel" "deepseek-v4.1-flash"
-  "markdown" (dict "mermaid" "streaming")
-  "hideThinkingBlock" true
-  "tuiMode" "fullscreen" -}}
-{{- with get $existing "lastChangelogVersion" -}}
-{{- $settings = setValueAtPath "lastChangelogVersion" . $settings -}}
+{{- $input := .chezmoi.stdin | default "{}" -}}
+{{- $settings := $input | fromJsonc -}}
+{{- if and (hasKey $settings "defaultProvider") (hasKey $settings "defaultModel") (hasKey $settings "markdown") (kindIs "map" (get $settings "markdown")) (hasKey (get $settings "markdown") "mermaid") (hasKey $settings "hideThinkingBlock") (hasKey $settings "tuiMode") -}}
+{{- $doc := $input | parseJsonc -}}
+{{- $doc = addValueAtPathJsonc "/defaultProvider" "opencode-go" $doc -}}
+{{- $doc = addValueAtPathJsonc "/defaultModel" "deepseek-v4.1-flash" $doc -}}
+{{- $doc = addValueAtPathJsonc "/markdown/mermaid" "streaming" $doc -}}
+{{- $doc = addValueAtPathJsonc "/hideThinkingBlock" true $doc -}}
+{{- $doc = addValueAtPathJsonc "/tuiMode" "fullscreen" $doc -}}
+{{- toString $doc -}}
+{{- else -}}
+{{- $settings = setValueAtPath "defaultProvider" "opencode-go" $settings -}}
+{{- $settings = setValueAtPath "defaultModel" "deepseek-v4.1-flash" $settings -}}
+{{- $settings = setValueAtPath "markdown.mermaid" "streaming" $settings -}}
+{{- $settings = setValueAtPath "hideThinkingBlock" true $settings -}}
+{{- $settings = setValueAtPath "tuiMode" "fullscreen" $settings -}}
+{{- $settings | toPrettyJson -}}
 {{- end -}}
-{{- $settings | toPrettyJson | trim -}}
