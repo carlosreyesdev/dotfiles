@@ -12,7 +12,7 @@ Personal Linux dotfiles and hardware-agnostic, profile-based machine setup manag
   - `flatpak/` — GUI applications from Flathub (`core.txt`, `dev.txt`, `gaming.txt`, `cc.txt`).
   - `appimage/` — AppImage applications integrated via Gear Lever (`core.txt`, `dev.txt`).
   - `gnome/` — Portable GNOME Shell extensions (`extensions.txt`).
-- `system/` — System-wide configuration templates (such as Ledger USB `udev` rules in `system/udev/20-hw1.rules`).
+- `system/` — System-wide configuration templates (Ledger USB `udev` rules in `system/udev/20-hw1.rules`, OpenDeck Stream Deck `udev` rules in `system/udev/40-streamdeck.rules`).
 - `desktop/gnome/dconf/` — Curated, hardware-agnostic GNOME `dconf` subtrees.
 - `scripts/` — Shared UI helpers (`ui.sh`) and idempotent convergence modules (`scripts/lib/*.sh`).
 - `tests/` — Ephemeral Docker E2E bootstrap test runner (`e2e.sh`).
@@ -26,7 +26,7 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 | `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
 | `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
-| `cc` | Content creation Flatpaks (`OBS Studio`) |
+| `cc` | Content creation Flatpaks (`OBS Studio`, `OpenDeck`) and OpenDeck Stream Deck `udev` rules |
 | `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), Nautilus "Open in Terminal" extension (`nautilus-python`), curated `dconf` settings |
 
 ## Bootstrap on a Fresh Linux Distro
@@ -55,7 +55,7 @@ Or run non-interactively:
 
 `dotfiles sync` converges state in strict order so prerequisites are ready before downstream steps:
 
-1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), native desktop browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, and default `zsh` shell.
+1. **`system`** — Missing native packages (`apt`/`dnf`/`pacman`), Tailscale, Docker (`dev`), native desktop browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, OpenDeck Stream Deck `udev` rules (`cc`), and default `zsh` shell.
 2. **`chezmoi apply`** — Managed dotfiles, `~/.config/shell/env.sh`, `~/.antidote`, and `~/.local/bin/dotfiles` symlink.
 3. **`brew`** — Linuxbrew bootstrap, active `*.Brewfile`s, font cache, and `bat` theme cache.
 4. **`mise`** (`dev`) — Sync `~/.config/mise/conf.d/dev.toml` and install language runtimes + dev CLIs (OpenCode v2, Pi).

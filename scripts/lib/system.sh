@@ -48,36 +48,66 @@ _system_find_udevadm() {
   fi
 }
 
-_system_sync_udev_rules() {
-  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
-    return 0
-  fi
-
-  local src="$REPO_ROOT/system/udev/20-hw1.rules"
-  local dst="/etc/udev/rules.d/20-hw1.rules"
-  if [ ! -f "$src" ]; then
-    ui_err "Missing udev rules template: $src"
-    return 1
-  fi
-
-  if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
-    ui_ok "Ledger udev rules already installed"
-    return 0
-  fi
-
-  ui_step "Install Ledger USB udev rules ($dst)"
-  if ! sudo install -D -m 644 "$src" "$dst"; then
-    ui_err "Failed to install Ledger udev rules to $dst"
-    return 1
-  fi
-
+_system_reload_udev_rules() {
   local udevadm_bin=""
   if [ -S /run/udev/control ] && udevadm_bin="$(_system_find_udevadm)"; then
     if ! sudo "$udevadm_bin" control --reload-rules || ! sudo "$udevadm_bin" trigger; then
       ui_warn "Failed to reload udev rules (a reboot or replug may be required)"
     fi
   fi
+}
+
+_system_sync_udev_rule() {
+  local src="$1" dst="$2" label="$3"
+  if [ ! -f "$src" ]; then
+    ui_err "Missing udev rules template: $src"
+    return 1
+  fi
+
+  if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+    ui_ok "$label udev rules already installed"
+    return 0
+  fi
+
+  ui_step "Install $label USB udev rules ($dst)"
+  if ! sudo install -D -m 644 "$src" "$dst"; then
+    ui_err "Failed to install $label udev rules to $dst"
+    return 1
+  fi
+
+  _system_reload_udev_rules
   return 0
+}
+
+_system_doctor_udev_rule() {
+  local src="$1" dst="$2" label="$3"
+  if [ ! -f "$dst" ]; then
+    ui_err "Missing $label udev rules: $dst"
+    return 1
+  elif [ -f "$src" ] && ! cmp -s "$src" "$dst"; then
+    ui_err "$label udev rules drift: $dst"
+    return 1
+  fi
+  return 0
+}
+
+_system_sync_udev_rules() {
+  if [ "${SKIP_DESKTOP_APPS:-false}" = "true" ]; then
+    return 0
+  fi
+
+  local failed=0
+  _system_sync_udev_rule \
+    "$REPO_ROOT/system/udev/20-hw1.rules" \
+    "/etc/udev/rules.d/20-hw1.rules" \
+    "Ledger" || failed=1
+  if profile_active cc; then
+    _system_sync_udev_rule \
+      "$REPO_ROOT/system/udev/40-streamdeck.rules" \
+      "/etc/udev/rules.d/40-streamdeck.rules" \
+      "OpenDeck" || failed=1
+  fi
+  return "$failed"
 }
 
 _system_aur_helper() {
@@ -814,14 +844,15 @@ system_doctor() {
       fi
     fi
 
-    local udev_src="$REPO_ROOT/system/udev/20-hw1.rules"
-    local udev_dst="/etc/udev/rules.d/20-hw1.rules"
-    if [ ! -f "$udev_dst" ]; then
-      ui_err "Missing Ledger udev rules: $udev_dst"
-      issues=$((issues + 1))
-    elif [ -f "$udev_src" ] && ! cmp -s "$udev_src" "$udev_dst"; then
-      ui_err "Ledger udev rules drift: $udev_dst"
-      issues=$((issues + 1))
+    _system_doctor_udev_rule \
+      "$REPO_ROOT/system/udev/20-hw1.rules" \
+      "/etc/udev/rules.d/20-hw1.rules" \
+      "Ledger" || issues=$((issues + 1))
+    if profile_active cc; then
+      _system_doctor_udev_rule \
+        "$REPO_ROOT/system/udev/40-streamdeck.rules" \
+        "/etc/udev/rules.d/40-streamdeck.rules" \
+        "OpenDeck" || issues=$((issues + 1))
     fi
   fi
 
