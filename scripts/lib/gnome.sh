@@ -129,8 +129,16 @@ _gnome_expected_gtk_theme() {
   fi
 }
 
+_gnome_wallpaper_paths() {
+  local dir="$HOME/.local/share/backgrounds"
+  printf '%s\n' \
+    "$dir/ayu-dark-01.jpg" \
+    "$dir/ayu-dark-02.jpg" \
+    "$dir/ayu-dark-03.jpg"
+}
+
 _gnome_wallpaper_path() {
-  printf '%s\n' "$HOME/.local/share/backgrounds/ayu-dark.jpg"
+  printf '%s\n' "$HOME/.local/share/backgrounds/ayu-dark-slideshow.xml"
 }
 
 _gnome_wallpaper_uri() {
@@ -287,7 +295,7 @@ gnome_sync() {
       cur_bg_dark="$(gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null || true)"
       cur_bg_opts="$(gsettings get org.gnome.desktop.background picture-options 2>/dev/null || true)"
       if [ "$cur_bg" != "'${wp_uri}'" ] || [ "$cur_bg_dark" != "'${wp_uri}'" ] || [ "$cur_bg_opts" != "'zoom'" ]; then
-        ui_step "Set GNOME wallpaper ($wp_path)"
+        ui_step "Set GNOME wallpaper slideshow ($wp_path)"
         gsettings set org.gnome.desktop.background picture-uri "$wp_uri" || rc=1
         gsettings set org.gnome.desktop.background picture-uri-dark "$wp_uri" || rc=1
         gsettings set org.gnome.desktop.background picture-options zoom || rc=1
@@ -464,9 +472,20 @@ gnome_doctor() {
       fi
     fi
 
-    local wp_path wp_uri cur_bg cur_bg_dark cur_bg_opts cur_ss
+    local wp_path wp_uri bg_path cur_bg cur_bg_dark cur_bg_opts cur_ss
     wp_path="$(_gnome_wallpaper_path)"
-    if [ -f "$wp_path" ]; then
+    if [ ! -f "$wp_path" ]; then
+      ui_err "Missing GNOME wallpaper slideshow: $wp_path"
+      issues=$((issues + 1))
+    else
+      while IFS= read -r bg_path; do
+        [ -n "$bg_path" ] || continue
+        if [ ! -f "$bg_path" ]; then
+          ui_err "Missing GNOME wallpaper image: $bg_path"
+          issues=$((issues + 1))
+        fi
+      done < <(_gnome_wallpaper_paths)
+
       wp_uri="$(_gnome_wallpaper_uri)"
       cur_bg="$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null || true)"
       cur_bg_dark="$(gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null || true)"
