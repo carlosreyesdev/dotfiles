@@ -23,10 +23,10 @@ Active profiles are stored in `~/.config/dotfiles/profiles` (one per line; `core
 
 | Profile | Included |
 | --- | --- |
-| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
-| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
+| `core` | Base system packages (`apt`/`dnf`/`pacman`), Tailscale, native browsers (`Chrome`, `Edge`, `Brave`), Proton VPN (GUI + CLI), Ledger USB `udev` rules, `zsh` default shell, core Brew CLIs & fonts (`Geist`, `Commit Mono Nerd Font`, `gum`, `uv`, `jq`, `neovim`, `starship`, `atuin`, `bat`, `git-delta`, etc.), Kitty (desktop), core Flatpaks (`Junction` set as default browser), core AppImages (`Ledger Wallet`) |
+| `dev` | Docker + `docker` group, dev Brew CLIs (`mise`, `gh`, `gita`, `lazygit`, `lazydocker`, `shellcheck`, `shfmt`), `mise` toolchains (`node`, `go`, `java`, `python`, `rust`, `pnpm`, `opencode`, `pi`), SSH keys, global agent skills (`find-skills`, `find-docs`), dev Flatpaks (`Bruno`, `Beekeeper Studio`) |
 | `gaming` | Gaming Flatpaks (`Steam`, `Heroic`, `Prism Launcher`) |
-| `cc` | Content creation Flatpaks (`OBS Studio`, `Kdenlive`) |
+| `cc` | Content creation Flatpaks (`OBS Studio`, `Kdenlive`, `GIMP`, `Inkscape`) |
 | `gnome` | `gext`, portable GNOME extensions (auto-mapping Ubuntu-bundled extensions on non-Ubuntu distros), Nautilus "Open in Terminal" extension (`nautilus-python`), curated `dconf` settings |
 
 ## Bootstrap on a Fresh Linux Distro

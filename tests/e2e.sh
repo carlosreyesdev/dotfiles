@@ -107,7 +107,7 @@ run_smoke_checks() {
   local required_cmds=(
     dotfiles zsh git ssh-keygen tailscale flatpak xdg-settings
     brew gum uv
-    atuin bat btop eza fastfetch fd fzf glow nvim rg starship tree-sitter zoxide delta
+    atuin bat btop eza fastfetch fd fzf glow jq nvim rg starship tree-sitter zoxide delta
   )
   local required_paths=(
     "$HOME/.local/bin/dotfiles"
@@ -124,7 +124,7 @@ run_smoke_checks() {
     *,dev,*)
       required_cmds+=(
         docker mise pnpm pnx
-        gh gita lazydocker lazygit
+        gh gita lazydocker lazygit shellcheck shfmt
         node go java python3 rustc cargo opencode pi
       )
       required_paths+=(

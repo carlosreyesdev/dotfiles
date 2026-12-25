@@ -1,4 +1,6 @@
 # Content creation GUI applications installed from Flathub (--user).
 
 com.obsproject.Studio
+org.gimp.GIMP
+org.inkscape.Inkscape
 org.kde.kdenlive
