@@ -20,7 +20,7 @@ else
 fi
 
 case "${LC_ALL:-${LANG:-}}" in
-  *[Uu][Tt][Ff]-8*|*[Uu][Tt][Ff]8*)
+  *[Uu][Tt][Ff]-8* | *[Uu][Tt][Ff]8*)
     _UI_RULE="────────────────────────────────────────────────────────────"
     _UI_ARROW="▸"
     _UI_OK="✓"
@@ -93,10 +93,10 @@ ui_confirm() {
   printf '%s %s ' "$prompt" "$suffix" >&2
   read -r reply || return 1
   case "${reply,,}" in
-    y|yes) return 0 ;;
-    n|no)  return 1 ;;
-    "")    [ "$default" = "yes" ] ;;
-    *)     return 1 ;;
+    y | yes) return 0 ;;
+    n | no) return 1 ;;
+    "") [ "$default" = "yes" ] ;;
+    *) return 1 ;;
   esac
 }
 
@@ -138,7 +138,7 @@ read_manifest() {
     line="${line%%#*}"
     line="${line//[[:space:]]/}"
     [ -n "$line" ] && printf '%s\n' "$line"
-  done < "$file"
+  done <"$file"
 }
 
 profile_active() {

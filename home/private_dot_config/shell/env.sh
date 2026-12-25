@@ -4,8 +4,8 @@
 
 _path_prepend() {
   case ":$PATH:" in
-  *":$1:"*) ;;
-  *) PATH="$1:$PATH" ;;
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
   esac
 }
 
@@ -20,8 +20,8 @@ if [ -d "/home/linuxbrew/.linuxbrew" ]; then
   export HOMEBREW_CELLAR="$HOMEBREW_PREFIX/Cellar"
   export HOMEBREW_REPOSITORY="$HOMEBREW_PREFIX/Homebrew"
   case ":${INFOPATH:-}:" in
-  *":$HOMEBREW_PREFIX/share/info:"*) ;;
-  *) export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}" ;;
+    *":$HOMEBREW_PREFIX/share/info:"*) ;;
+    *) export INFOPATH="$HOMEBREW_PREFIX/share/info:${INFOPATH:-}" ;;
   esac
 fi
 

@@ -114,22 +114,22 @@ _system_aur_helper() {
 
 _system_native_arch() {
   case "$(uname -m)" in
-    x86_64|amd64)  echo "amd64" ;;
-    aarch64|arm64) echo "arm64" ;;
-    *)             echo "unsupported" ;;
+    x86_64 | amd64) echo "amd64" ;;
+    aarch64 | arm64) echo "arm64" ;;
+    *) echo "unsupported" ;;
   esac
 }
 
 _system_dnf_repo_exists() {
   local repo_id="$1" out
   out="$(dnf repolist --all 2>/dev/null || true)"
-  grep -Eq "^${repo_id}[[:space:]]" <<< "$out"
+  grep -Eq "^${repo_id}[[:space:]]" <<<"$out"
 }
 
 _system_dnf_enable_repo() {
   local repo_id="$1" out ver
   out="$(dnf repolist --enabled 2>/dev/null || true)"
-  if grep -Eq "^${repo_id}[[:space:]]" <<< "$out"; then
+  if grep -Eq "^${repo_id}[[:space:]]" <<<"$out"; then
     return 0
   fi
   ver="$(dnf --version 2>/dev/null || true)"
@@ -183,11 +183,11 @@ _system_sync_browsers() {
           google-chrome-stable)
             if [ ! -f /etc/apt/sources.list.d/google-chrome.list ] && [ ! -f /etc/apt/sources.list.d/google-chrome.sources ]; then
               ui_step "Add Google Chrome apt repository"
-              if curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
-                | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/google-chrome.gpg; then
+              if curl -fsSL https://dl.google.com/linux/linux_signing_key.pub |
+                sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/google-chrome.gpg; then
                 sudo chmod 644 /usr/share/keyrings/google-chrome.gpg
-                printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main\n' \
-                  | sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
+                printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main\n' |
+                  sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
                 sudo chmod 644 /etc/apt/sources.list.d/google-chrome.list
               else
                 ui_err "Failed to configure Google Chrome apt repository"
@@ -198,11 +198,11 @@ _system_sync_browsers() {
           microsoft-edge-stable)
             if [ ! -f /etc/apt/sources.list.d/microsoft-edge.list ] && [ ! -f /etc/apt/sources.list.d/microsoft-edge.sources ]; then
               ui_step "Add Microsoft Edge apt repository"
-              if curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
-                | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-edge.gpg; then
+              if curl -fsSL https://packages.microsoft.com/keys/microsoft.asc |
+                sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-edge.gpg; then
                 sudo chmod 644 /usr/share/keyrings/microsoft-edge.gpg
-                printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main\n' \
-                  | sudo tee /etc/apt/sources.list.d/microsoft-edge.list >/dev/null
+                printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main\n' |
+                  sudo tee /etc/apt/sources.list.d/microsoft-edge.list >/dev/null
                 sudo chmod 644 /etc/apt/sources.list.d/microsoft-edge.list
               else
                 ui_err "Failed to configure Microsoft Edge apt repository"
@@ -214,8 +214,8 @@ _system_sync_browsers() {
             if [ ! -f /etc/apt/sources.list.d/brave-browser-release.sources ] && [ ! -f /etc/apt/sources.list.d/brave-browser-release.list ]; then
               ui_step "Add Brave Browser apt repository"
               if sudo curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
-                  https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
-                && sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
+                https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg &&
+                sudo curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
                   https://brave-browser-apt-release.s3.brave.com/brave-browser.sources; then
                 sudo chmod 644 /usr/share/keyrings/brave-browser-archive-keyring.gpg \
                   /etc/apt/sources.list.d/brave-browser-release.sources
@@ -294,8 +294,8 @@ EOF
               fi
             else
               ui_step "Add Microsoft Edge dnf repository"
-              if sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc \
-                && sudo tee /etc/yum.repos.d/microsoft-edge.repo >/dev/null <<'EOF'
+              if sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc &&
+                sudo tee /etc/yum.repos.d/microsoft-edge.repo >/dev/null <<'EOF'
 [microsoft-edge]
 name=Microsoft Edge
 baseurl=https://packages.microsoft.com/yumrepos/edge
@@ -396,9 +396,9 @@ _system_protonvpn_rpm_url() {
   local fedora_ver="$1"
   local base_url="https://repo.protonvpn.com/fedora-${fedora_ver}-stable/protonvpn-stable-release"
   local rpm_name=""
-  rpm_name="$(curl -fsSL "${base_url}/" 2>/dev/null \
-    | grep -oE 'protonvpn-stable-release-[0-9][^"<> ]*\.noarch\.rpm' \
-    | sort -Vu | tail -n1 || true)"
+  rpm_name="$(curl -fsSL "${base_url}/" 2>/dev/null |
+    grep -oE 'protonvpn-stable-release-[0-9][^"<> ]*\.noarch\.rpm' |
+    sort -Vu | tail -n1 || true)"
   if [ -n "$rpm_name" ]; then
     printf '%s/%s\n' "$base_url" "$rpm_name"
   else
@@ -435,12 +435,12 @@ _system_sync_protonvpn() {
       if _system_apt_installed proton-vpn-gnome-desktop; then
         ui_ok "Proton VPN already installed (proton-vpn-gnome-desktop)"
       else
-        if ! _system_apt_installed protonvpn-stable-release \
-          && ! _system_apt_installed protonvpn-beta-release \
-          && [ ! -f /etc/apt/sources.list.d/protonvpn-stable.sources ] \
-          && [ ! -f /etc/apt/sources.list.d/protonvpn-stable.list ] \
-          && [ ! -f /etc/apt/sources.list.d/protonvpn-beta.sources ] \
-          && [ ! -f /etc/apt/sources.list.d/protonvpn-beta.list ]; then
+        if ! _system_apt_installed protonvpn-stable-release &&
+          ! _system_apt_installed protonvpn-beta-release &&
+          [ ! -f /etc/apt/sources.list.d/protonvpn-stable.sources ] &&
+          [ ! -f /etc/apt/sources.list.d/protonvpn-stable.list ] &&
+          [ ! -f /etc/apt/sources.list.d/protonvpn-beta.sources ] &&
+          [ ! -f /etc/apt/sources.list.d/protonvpn-beta.list ]; then
           local deb_url tmp_deb
           deb_url="$(_system_protonvpn_deb_url)"
           tmp_deb="$(mktemp /tmp/protonvpn-stable-release.XXXXXX.deb)" || {
@@ -493,7 +493,7 @@ _system_sync_protonvpn() {
             fi
           fi
           case "$fedora_ver" in
-            ''|*[!0-9]*)
+            '' | *[!0-9]*)
               ui_err "Unable to determine Fedora version for Proton VPN repository"
               return 1
               ;;

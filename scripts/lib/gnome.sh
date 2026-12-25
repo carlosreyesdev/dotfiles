@@ -68,7 +68,7 @@ _gnome_shadowing_xdg_terminal_lists() {
   local raw="${XDG_CURRENT_DESKTOP:-GNOME}" desktop candidate path
   local seen=":"
   local -a desktops=()
-  IFS=':' read -ra desktops <<< "$raw"
+  IFS=':' read -ra desktops <<<"$raw"
   for desktop in "${desktops[@]}"; do
     [ -n "$desktop" ] || continue
     for candidate in "$desktop" "${desktop,,}"; do
@@ -111,7 +111,7 @@ _gnome_vitals_gpu_sensor() {
     vendor_file="$drm_root/card${i}/device/vendor"
     [ -r "$vendor_file" ] || continue
     drm_index=$((drm_index + 1))
-    vendor="$(tr -d '[:space:]' < "$vendor_file" 2>/dev/null || true)"
+    vendor="$(tr -d '[:space:]' <"$vendor_file" 2>/dev/null || true)"
     busy_file="$drm_root/card${i}/device/gpu_busy_percent"
     if [ "${vendor,,}" = "0x1002" ] && [ -r "$busy_file" ]; then
       printf '%s\n' "_gpu#${drm_index}_usage_"
@@ -225,10 +225,10 @@ gnome_sync() {
   if command -v dconf >/dev/null 2>&1; then
     local dconf_dir="$REPO_ROOT/desktop/gnome/dconf"
     ui_step "Apply curated GNOME dconf settings"
-    dconf load /org/gnome/desktop/interface/ < "$dconf_dir/interface.dconf" || rc=1
-    dconf load /org/gnome/desktop/wm/preferences/ < "$dconf_dir/wm-preferences.dconf" || rc=1
-    dconf load /org/gnome/shell/extensions/ < "$dconf_dir/extensions.dconf" || rc=1
-    dconf load /org/gnome/settings-daemon/plugins/media-keys/ < "$dconf_dir/media-keys.dconf" || rc=1
+    dconf load /org/gnome/desktop/interface/ <"$dconf_dir/interface.dconf" || rc=1
+    dconf load /org/gnome/desktop/wm/preferences/ <"$dconf_dir/wm-preferences.dconf" || rc=1
+    dconf load /org/gnome/shell/extensions/ <"$dconf_dir/extensions.dconf" || rc=1
+    dconf load /org/gnome/settings-daemon/plugins/media-keys/ <"$dconf_dir/media-keys.dconf" || rc=1
 
     local gpu_sensor expected_show_gpu expected_hot_sensors cur_show_gpu cur_hot_sensors
     gpu_sensor="$(_gnome_vitals_gpu_sensor)"
@@ -394,7 +394,9 @@ gnome_doctor() {
   for inst in "${installed[@]}"; do
     found=false
     for uuid in "${declared[@]}"; do
-      [ "$inst" = "$uuid" ] && { found=true; break; }
+      [ "$inst" = "$uuid" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = false ]; then
       ui_extra "gnome extension (user): $inst"
@@ -443,7 +445,7 @@ gnome_doctor() {
       "org.gnome.desktop.interface|document-font-name|'Geist 11'" \
       "org.gnome.desktop.interface|monospace-font-name|'CommitMono Nerd Font Mono 12'" \
       "org.gnome.desktop.wm.preferences|titlebar-font|'Geist Bold 11'"; do
-      IFS='|' read -r schema key expected <<< "$font_spec"
+      IFS='|' read -r schema key expected <<<"$font_spec"
       if _gnome_schema_has_key "$schema" "$key"; then
         cur_font="$(gsettings get "$schema" "$key" 2>/dev/null || true)"
         if [ "$cur_font" != "$expected" ]; then
@@ -558,7 +560,9 @@ gnome_prune() {
   for inst in "${installed[@]}"; do
     found=false
     for uuid in "${declared[@]}"; do
-      [ "$inst" = "$uuid" ] && { found=true; break; }
+      [ "$inst" = "$uuid" ] && {
+        found=true; break
+      }
     done
     [ "$found" = false ] && extras+=("$inst")
   done

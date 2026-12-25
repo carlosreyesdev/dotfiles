@@ -1,0 +1,37 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check bash syntax
+        run: bash -n bin/dotfiles scripts/ui.sh scripts/lib/*.sh tests/e2e.sh
+
+      - name: Check POSIX sh syntax
+        run: sh -n home/private_dot_config/shell/env.sh home/dot_profile
+
+      - name: Run shellcheck
+        run: shellcheck bin/dotfiles scripts/ui.sh scripts/lib/*.sh tests/e2e.sh
+
+      - name: Install shfmt
+        env:
+          SHFMT_VERSION: v3.15.0
+        run: |
+          sudo curl -fsSLo /usr/local/bin/shfmt \
+            "https://github.com/mvdan/sh/releases/download/${SHFMT_VERSION}/shfmt_${SHFMT_VERSION}_linux_amd64"
+          sudo chmod +x /usr/local/bin/shfmt
+
+      - name: Check formatting (shfmt)
+        run: shfmt -d -i 2 -ci bin/dotfiles scripts/ui.sh scripts/lib/*.sh tests/e2e.sh home/private_dot_config/shell/env.sh home/dot_profile

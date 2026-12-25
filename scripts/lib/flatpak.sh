@@ -187,7 +187,9 @@ flatpak_doctor() {
   for app in "${declared[@]}"; do
     found=false
     for inst in "${installed[@]}"; do
-      [ "$inst" = "$app" ] && { found=true; break; }
+      [ "$inst" = "$app" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = false ]; then
       ui_err "Missing Flatpak app: $app"
@@ -198,7 +200,9 @@ flatpak_doctor() {
   for inst in "${installed[@]}"; do
     found=false
     for app in "${declared[@]}"; do
-      [ "$inst" = "$app" ] && { found=true; break; }
+      [ "$inst" = "$app" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = false ]; then
       ui_extra "flatpak $inst"
@@ -214,9 +218,9 @@ flatpak_doctor() {
     fi
   done
 
-  if _flatpak_is_declared "$JUNCTION_FLATPAK_ID" \
-    && flatpak info --user "$JUNCTION_FLATPAK_ID" >/dev/null 2>&1 \
-    && has_desktop_session; then
+  if _flatpak_is_declared "$JUNCTION_FLATPAK_ID" &&
+    flatpak info --user "$JUNCTION_FLATPAK_ID" >/dev/null 2>&1 &&
+    has_desktop_session; then
     if ! command -v xdg-settings >/dev/null 2>&1; then
       ui_err "xdg-settings is not installed (cannot verify Junction default web browser)"
       issues=$((issues + 1))
@@ -257,7 +261,9 @@ flatpak_prune() {
   for inst in "${installed[@]}"; do
     found=false
     for app in "${declared[@]}"; do
-      [ "$inst" = "$app" ] && { found=true; break; }
+      [ "$inst" = "$app" ] && {
+        found=true; break
+      }
     done
     [ "$found" = false ] && extras+=("$inst")
   done

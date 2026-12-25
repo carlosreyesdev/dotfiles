@@ -67,7 +67,7 @@ Profiles:
   core      Base CLI tools, shell, Tailscale, Kitty (desktop)
   dev       Docker, mise + language runtimes, OpenCode, Pi, SSH keys, agent skills
   gaming    Gaming Flatpak apps (Steam, Heroic, Prism Launcher)
-  cc        Content creation Flatpak apps (OBS Studio, Kdenlive)
+  cc        Content creation Flatpak apps (OBS Studio, Kdenlive, GIMP, Inkscape)
   gnome     GNOME extensions (gext) and curated dconf settings
 
 Options:
@@ -97,7 +97,7 @@ _load_config() {
 
 _save_config() {
   mkdir -p "$CONFIG_DIR"
-  printf 'ENABLE_DOCKER=%s\n' "$ENABLE_DOCKER" > "$CONFIG_FILE"
+  printf 'ENABLE_DOCKER=%s\n' "$ENABLE_DOCKER" >"$CONFIG_FILE"
 }
 
 _set_profiles_from_list() {
@@ -147,10 +147,10 @@ _save_profiles() {
   mkdir -p "$CONFIG_DIR"
   local tmp
   tmp="$(mktemp "$CONFIG_DIR/.profiles.XXXXXX")"
-  printf '# Active dotfiles profiles (one per line; core is always enabled)\n' > "$tmp"
+  printf '# Active dotfiles profiles (one per line; core is always enabled)\n' >"$tmp"
   local p
   for p in "${ACTIVE_PROFILES[@]}"; do
-    printf '%s\n' "$p" >> "$tmp"
+    printf '%s\n' "$p" >>"$tmp"
   done
   mv -f "$tmp" "$PROFILES_FILE"
 }
@@ -200,7 +200,7 @@ _chezmoi_doctor() {
     local line
     while IFS= read -r line; do
       [ -n "$line" ] && ui_err "chezmoi drift: $line"
-    done <<< "$out"
+    done <<<"$out"
     return 1
   fi
   ui_ok "Managed dotfiles match repository"
@@ -320,19 +320,19 @@ cmd_sync() {
 
 cmd_doctor() {
   ui_section "Dotfiles Doctor (${ACTIVE_PROFILES[*]})"
-  local failed=0
+  local issues=0
 
-  _chezmoi_doctor || failed=1
-  system_doctor   || failed=1
-  brew_doctor     || failed=1
-  mise_doctor     || failed=1
-  apps_doctor     || failed=1
-  flatpak_doctor  || failed=1
-  appimage_doctor || failed=1
-  gnome_doctor    || failed=1
+  _chezmoi_doctor || issues=1
+  system_doctor || issues=1
+  brew_doctor || issues=1
+  mise_doctor || issues=1
+  apps_doctor || issues=1
+  flatpak_doctor || issues=1
+  appimage_doctor || issues=1
+  gnome_doctor || issues=1
 
   ui_section "Doctor Summary"
-  if [ "$failed" -eq 0 ]; then
+  if [ "$issues" -eq 0 ]; then
     ui_ok "No drift detected for profiles: ${ACTIVE_PROFILES[*]}"
     return 0
   fi
@@ -349,14 +349,14 @@ cmd_prune() {
   ui_section "Dotfiles Prune (${ACTIVE_PROFILES[*]})"
   ui_info "Only explicitly selected extras will be removed. Unmanaged system packages are never touched."
 
-  local failed=0
-  brew_prune     || failed=1
-  mise_prune     || failed=1
-  flatpak_prune  || failed=1
-  appimage_prune || failed=1
-  gnome_prune    || failed=1
+  local issues=0
+  brew_prune || issues=1
+  mise_prune || issues=1
+  flatpak_prune || issues=1
+  appimage_prune || issues=1
+  gnome_prune || issues=1
 
-  return "$failed"
+  return "$issues"
 }
 
 cmd_menu() {
@@ -392,10 +392,10 @@ cmd_menu() {
 
     case "$choice" in
       Profiles) cmd_profiles || true ;;
-      Sync)     cmd_sync || true ;;
-      Doctor)   cmd_doctor || true ;;
-      Prune)    cmd_prune || true ;;
-      Exit|"")  break ;;
+      Sync) cmd_sync || true ;;
+      Doctor) cmd_doctor || true ;;
+      Prune) cmd_prune || true ;;
+      Exit | "") break ;;
     esac
   done
 }
@@ -405,7 +405,7 @@ cmd_menu() {
 SUBCOMMAND=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    profiles|sync|doctor|prune|menu)
+    profiles | sync | doctor | prune | menu)
       if [ -n "$SUBCOMMAND" ]; then
         ui_err "Multiple subcommands specified: '$SUBCOMMAND' and '$1'"
         exit 2
@@ -425,7 +425,7 @@ while [ $# -gt 0 ]; do
       CLI_PROFILES="${1#--profiles=}"
       shift
       ;;
-    --yes|-y)
+    --yes | -y)
       NON_INTERACTIVE="true"
       shift
       ;;
@@ -441,7 +441,7 @@ while [ $# -gt 0 ]; do
       DOCTOR_STRICT="true"
       shift
       ;;
-    -h|--help)
+    -h | --help)
       usage
       exit 0
       ;;
@@ -456,9 +456,9 @@ done
 _load_profiles
 
 case "${SUBCOMMAND:-menu}" in
-  menu)     cmd_menu ;;
+  menu) cmd_menu ;;
   profiles) cmd_profiles ;;
-  sync)     cmd_sync ;;
-  doctor)   cmd_doctor ;;
-  prune)    cmd_prune ;;
+  sync) cmd_sync ;;
+  doctor) cmd_doctor ;;
+  prune) cmd_prune ;;
 esac

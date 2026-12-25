@@ -28,7 +28,7 @@ image_for_distro() {
     ubuntu) echo "ubuntu:latest" ;;
     debian) echo "debian:latest" ;;
     fedora) echo "fedora:latest" ;;
-    arch)   echo "archlinux:latest" ;;
+    arch) echo "archlinux:latest" ;;
     *)
       echo "Unsupported distro: $1 (expected: ubuntu, debian, fedora, arch, all)" >&2
       return 1
@@ -73,7 +73,7 @@ run_in_container() {
   if ! id -u tester >/dev/null 2>&1; then
     useradd -m -s /bin/bash tester
   fi
-  echo "tester ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/tester
+  echo "tester ALL=(ALL) NOPASSWD:ALL" >/etc/sudoers.d/tester
   chmod 440 /etc/sudoers.d/tester
 
   if [ -d /home/linuxbrew ]; then
@@ -290,7 +290,7 @@ do_clean="false"
 
 for arg in "$@"; do
   case "$arg" in
-    -h|--help)
+    -h | --help)
       usage
       exit 0
       ;;
@@ -307,7 +307,7 @@ for arg in "$@"; do
     --clean-cache)
       do_clean="true"
       ;;
-    ubuntu|debian|fedora|arch|all)
+    ubuntu | debian | fedora | arch | all)
       if [ -n "$target" ]; then
         echo "Multiple distros specified: '$target' and '$arg'" >&2
         exit 1

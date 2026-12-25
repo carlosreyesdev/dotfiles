@@ -5,8 +5,8 @@ GEARLEVER_FLATPAK_ID="it.mijorus.gearlever"
 
 _appimage_gearlever_installed() {
   command -v flatpak >/dev/null 2>&1 || return 1
-  flatpak info --user "$GEARLEVER_FLATPAK_ID" >/dev/null 2>&1 \
-    || flatpak info "$GEARLEVER_FLATPAK_ID" >/dev/null 2>&1
+  flatpak info --user "$GEARLEVER_FLATPAK_ID" >/dev/null 2>&1 ||
+    flatpak info "$GEARLEVER_FLATPAK_ID" >/dev/null 2>&1
 }
 
 # Print declared AppImage entries in the format "<id>|<url_x86_64>|<url_arm64>".
@@ -19,7 +19,7 @@ _appimage_declared_entries() {
     while IFS= read -r line || [ -n "$line" ]; do
       line="${line%%#*}"
       id="" url_x86_64="" url_arm64="" _rest=""
-      read -r id url_x86_64 url_arm64 _rest <<< "$line" || true
+      read -r id url_x86_64 url_arm64 _rest <<<"$line" || true
       [ -n "$id" ] && [ -n "$url_x86_64" ] || continue
       case " $seen " in
         *" $id "*) ;;
@@ -28,7 +28,7 @@ _appimage_declared_entries() {
           printf '%s|%s|%s\n' "$id" "$url_x86_64" "$url_arm64"
           ;;
       esac
-    done < "$file"
+    done <"$file"
   done
 }
 
@@ -36,8 +36,8 @@ _appimage_url_for_arch() {
   local url_x86_64="$1" url_arm64="$2" arch
   arch="$(uname -m)"
   case "$arch" in
-    x86_64|amd64) printf '%s\n' "$url_x86_64" ;;
-    aarch64|arm64) printf '%s\n' "$url_arm64" ;;
+    x86_64 | amd64) printf '%s\n' "$url_x86_64" ;;
+    aarch64 | arm64) printf '%s\n' "$url_arm64" ;;
     *) return 1 ;;
   esac
 }
@@ -117,10 +117,12 @@ appimage_sync() {
   local installed_count=0 failed=()
   local id url_x86_64 url_arm64 url inst found
   for entry in "${entries[@]}"; do
-    IFS='|' read -r id url_x86_64 url_arm64 <<< "$entry"
+    IFS='|' read -r id url_x86_64 url_arm64 <<<"$entry"
     found=false
     for inst in "${installed_ids[@]}"; do
-      [ "$inst" = "$id" ] && { found=true; break; }
+      [ "$inst" = "$id" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = true ]; then
       installed_count=$((installed_count + 1))
@@ -161,7 +163,7 @@ appimage_doctor() {
   local declared_ids=() entry id u64 uarm url
   while IFS= read -r entry; do
     [ -n "$entry" ] || continue
-    IFS='|' read -r id u64 uarm <<< "$entry"
+    IFS='|' read -r id u64 uarm <<<"$entry"
     url="$(_appimage_url_for_arch "$u64" "$uarm" || true)"
     [ -n "$url" ] || continue
     declared_ids+=("$id")
@@ -185,7 +187,9 @@ appimage_doctor() {
   for id in "${declared_ids[@]}"; do
     found=false
     for inst in "${installed_ids[@]}"; do
-      [ "$inst" = "$id" ] && { found=true; break; }
+      [ "$inst" = "$id" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = false ]; then
       ui_err "Missing AppImage app: $id"
@@ -196,7 +200,9 @@ appimage_doctor() {
   for inst in "${installed_ids[@]}"; do
     found=false
     for id in "${declared_ids[@]}"; do
-      [ "$inst" = "$id" ] && { found=true; break; }
+      [ "$inst" = "$id" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = false ]; then
       ui_extra "appimage $inst"
@@ -226,7 +232,7 @@ appimage_prune() {
   local declared_ids=() entry id _u64 _uarm
   while IFS= read -r entry; do
     [ -n "$entry" ] || continue
-    IFS='|' read -r id _u64 _uarm <<< "$entry"
+    IFS='|' read -r id _u64 _uarm <<<"$entry"
     declared_ids+=("$id")
   done < <(_appimage_declared_entries)
 
@@ -235,7 +241,9 @@ appimage_prune() {
     [ -n "$inst_id" ] || continue
     found=false
     for id in "${declared_ids[@]}"; do
-      [ "$inst_id" = "$id" ] && { found=true; break; }
+      [ "$inst_id" = "$id" ] && {
+        found=true; break
+      }
     done
     if [ "$found" = false ]; then
       extra_ids+=("$inst_id")

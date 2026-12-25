@@ -25,8 +25,8 @@ _brew_combined_manifest() {
   for profile in "${ACTIVE_PROFILES[@]}"; do
     file="$REPO_ROOT/packages/brew/${profile}.Brewfile"
     if [ -f "$file" ]; then
-      cat "$file" >> "$tmp"
-      printf '\n' >> "$tmp"
+      cat "$file" >>"$tmp"
+      printf '\n' >>"$tmp"
     fi
   done
   printf '%s\n' "$tmp"
@@ -39,16 +39,21 @@ _brew_list_extras() {
   out="$(HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1 brew bundle cleanup --file="$combined" </dev/null 2>/dev/null || true)"
   while IFS= read -r line; do
     case "$line" in
-      "Would uninstall formulae:") mode="formula"; continue ;;
-      "Would uninstall casks:")    mode="cask"; continue ;;
-      "Would untap:"|"Would \`brew cleanup\`:"|"Run \`brew bundle cleanup"*)
-        mode=""; continue ;;
+      "Would uninstall formulae:")
+        mode="formula"; continue
+        ;;
+      "Would uninstall casks:")
+        mode="cask"; continue
+        ;;
+      "Would untap:" | "Would \`brew cleanup\`:" | "Run \`brew bundle cleanup"*)
+        mode=""; continue
+        ;;
     esac
     [ -n "$mode" ] || continue
     line="${line#"${line%%[![:space:]]*}"}"
     line="${line%"${line##*[![:space:]]}"}"
     [ -n "$line" ] && printf '%s:%s\n' "$mode" "$line"
-  done <<< "$out"
+  done <<<"$out"
 }
 
 _brew_bat_cache_needs_rebuild() {
@@ -129,7 +134,7 @@ brew_doctor() {
   if ! check_out="$(HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1 brew bundle check --verbose --file="$combined" 2>&1)"; then
     while IFS= read -r line; do
       [ -n "$line" ] && ui_err "$line"
-    done <<< "$check_out"
+    done <<<"$check_out"
     issues=$((issues + 1))
   fi
 

@@ -38,7 +38,7 @@ mise_sync() {
     ui_step "Sync ~/.config/mise/conf.d/dev.toml"
     cp "$src" "$MISE_DEV_DEST"
   else
-    ui_ok "~/.config/mise/conf.d/dev.toml is up to date"
+    ui_ok "$MISE_DEV_DEST is up to date"
   fi
 
   local missing
@@ -93,7 +93,7 @@ mise_doctor() {
   if [ -n "$missing" ]; then
     while IFS= read -r line; do
       [ -n "$line" ] && ui_err "Missing mise tool: $line"
-    done <<< "$missing"
+    done <<<"$missing"
     issues=$((issues + 1))
   fi
 
@@ -103,7 +103,7 @@ mise_doctor() {
     while IFS= read -r line; do
       [ -n "$line" ] && ui_extra "prunable mise tool: $line"
       extras=$((extras + 1))
-    done <<< "$prunable"
+    done <<<"$prunable"
   fi
 
   if [ "$issues" -eq 0 ] && [ "$extras" -eq 0 ]; then
