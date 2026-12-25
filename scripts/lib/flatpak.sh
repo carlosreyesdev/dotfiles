@@ -3,8 +3,6 @@
 
 JUNCTION_FLATPAK_ID="re.sonny.Junction"
 JUNCTION_DESKTOP_FILE="re.sonny.Junction.desktop"
-OPENDECK_FLATPAK_ID="me.amankhanna.opendeck"
-OPENDECK_DISCORD_FS_OVERRIDE="xdg-run/app/com.discordapp.Discord:create"
 
 _flatpak_declared_apps() {
   local profile file app
@@ -59,36 +57,13 @@ _FLATPAK_GTK_OVERRIDES=(
   "xdg-config/gtk-4.0:ro"
 )
 
-_flatpak_fs_override_line() {
-  local app="${1:-}" fs_line
-  if [ -n "$app" ]; then
-    fs_line="$(flatpak override --user --show "$app" 2>/dev/null | sed -n 's/^filesystems=//p' | head -n1 || true)"
-  else
-    fs_line="$(flatpak override --user --show 2>/dev/null | sed -n 's/^filesystems=//p' | head -n1 || true)"
-  fi
-  printf '%s\n' "$fs_line"
-}
-
 _flatpak_has_fs_override() {
-  local entry="$1" app="${2:-}" fs_line
-  fs_line="$(_flatpak_fs_override_line "$app")"
+  local entry="$1" fs_line
+  fs_line="$(flatpak override --user --show 2>/dev/null | sed -n 's/^filesystems=//p' | head -n1 || true)"
   case ";${fs_line};" in
     *";${entry};"*) return 0 ;;
     *) return 1 ;;
   esac
-}
-
-_flatpak_sync_opendeck_overrides() {
-  _flatpak_is_declared "$OPENDECK_FLATPAK_ID" || return 0
-  if ! flatpak info --user "$OPENDECK_FLATPAK_ID" >/dev/null 2>&1; then
-    return 0
-  fi
-  if _flatpak_has_fs_override "$OPENDECK_DISCORD_FS_OVERRIDE" "$OPENDECK_FLATPAK_ID"; then
-    ui_ok "OpenDeck Discord IPC access already configured"
-    return 0
-  fi
-  ui_step "Allow OpenDeck to access Discord IPC socket (--user, $OPENDECK_FLATPAK_ID)"
-  flatpak override --user --filesystem="$OPENDECK_DISCORD_FS_OVERRIDE" "$OPENDECK_FLATPAK_ID"
 }
 
 _flatpak_sync_gtk_overrides() {
@@ -181,7 +156,6 @@ flatpak_sync() {
 
   local rc=0
   _flatpak_sync_gtk_overrides || rc=1
-  _flatpak_sync_opendeck_overrides || rc=1
   _flatpak_sync_default_browser || rc=1
 
   if [ "${#failed[@]}" -gt 0 ]; then
@@ -239,13 +213,6 @@ flatpak_doctor() {
       issues=$((issues + 1))
     fi
   done
-
-  if _flatpak_is_declared "$OPENDECK_FLATPAK_ID" \
-    && flatpak info --user "$OPENDECK_FLATPAK_ID" >/dev/null 2>&1 \
-    && ! _flatpak_has_fs_override "$OPENDECK_DISCORD_FS_OVERRIDE" "$OPENDECK_FLATPAK_ID"; then
-    ui_err "Missing OpenDeck Discord IPC override: $OPENDECK_DISCORD_FS_OVERRIDE (run 'dotfiles sync')"
-    issues=$((issues + 1))
-  fi
 
   if _flatpak_is_declared "$JUNCTION_FLATPAK_ID" \
     && flatpak info --user "$JUNCTION_FLATPAK_ID" >/dev/null 2>&1 \

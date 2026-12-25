@@ -67,7 +67,7 @@ Profiles:
   core      Base CLI tools, shell, Tailscale, Kitty (desktop)
   dev       Docker, mise + language runtimes, OpenCode, Pi, SSH keys, agent skills
   gaming    Gaming Flatpak apps (Steam, Heroic, Prism Launcher)
-  cc        Content creation Flatpak apps (OBS Studio, OpenDeck)
+  cc        Content creation Flatpak apps (OBS Studio)
   gnome     GNOME extensions (gext) and curated dconf settings
 
 Options:

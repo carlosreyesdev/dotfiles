@@ -1,4 +1,3 @@
 # Content creation GUI applications installed from Flathub (--user).
 
 com.obsproject.Studio
-me.amankhanna.opendeck

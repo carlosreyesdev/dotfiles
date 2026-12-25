@@ -96,18 +96,10 @@ _system_sync_udev_rules() {
     return 0
   fi
 
-  local failed=0
   _system_sync_udev_rule \
     "$REPO_ROOT/system/udev/20-hw1.rules" \
     "/etc/udev/rules.d/20-hw1.rules" \
-    "Ledger" || failed=1
-  if profile_active cc; then
-    _system_sync_udev_rule \
-      "$REPO_ROOT/system/udev/40-streamdeck.rules" \
-      "/etc/udev/rules.d/40-streamdeck.rules" \
-      "OpenDeck" || failed=1
-  fi
-  return "$failed"
+    "Ledger"
 }
 
 _system_aur_helper() {
@@ -848,12 +840,6 @@ system_doctor() {
       "$REPO_ROOT/system/udev/20-hw1.rules" \
       "/etc/udev/rules.d/20-hw1.rules" \
       "Ledger" || issues=$((issues + 1))
-    if profile_active cc; then
-      _system_doctor_udev_rule \
-        "$REPO_ROOT/system/udev/40-streamdeck.rules" \
-        "/etc/udev/rules.d/40-streamdeck.rules" \
-        "OpenDeck" || issues=$((issues + 1))
-    fi
   fi
 
   local current_shell
