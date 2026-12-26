@@ -5,7 +5,7 @@ Repo-specific guidance for `dotfiles`.
 ## Architecture & Boundaries
 
 - **Strict chezmoi / convergence split**: `.chezmoiroot` is `home/`. `chezmoi apply` must stay pure dotfiles with zero package-install side effects (do not add `run_*` scripts under `home/`). All package installs, services, and system mutations belong in `bin/dotfiles` and `scripts/lib/*.sh`.
-- **Entrypoint & module contract**: `bin/dotfiles` (symlinked at `~/.local/bin/dotfiles` via `home/dot_local/bin/symlink_dotfiles.tmpl`) resolves `REPO_ROOT` through symlinks and sources `scripts/ui.sh` + `scripts/lib/*.sh`. Each module exposes `<name>_sync`, `<name>_doctor`, and (where extras can be removed: `brew`, `mise`, `flatpak`, `appimage`, `gnome`) `<name>_prune`, consuming globals set by `bin/dotfiles` (`REPO_ROOT`, `ACTIVE_PROFILES`, `NON_INTERACTIVE`, `SKIP_*`, `DOCTOR_STRICT`, `ENABLE_DOCKER`).
+- **Entrypoint & module contract**: `bin/dotfiles` (symlinked at `~/.local/bin/dotfiles` via `home/dot_local/bin/symlink_dotfiles.tmpl`) resolves `REPO_ROOT` through symlinks and sources `scripts/ui.sh` + `scripts/lib/*.sh`. Each module exposes `<name>_sync`, `<name>_doctor`, and (where extras can be removed: `brew`, `mise`, `flatpak`, `appimage`, `gnome`) `<name>_prune`, consuming globals set by `bin/dotfiles` (`REPO_ROOT`, `ACTIVE_PROFILES`, `NON_INTERACTIVE`, `SKIP_*`, `DOCTOR_STRICT`, `ENABLE_DOCKER`). `cmd_doctor` and `cmd_prune` invoke every module unconditionally, so profile-scoped logic must self-guard with `profile_active` / `SKIP_*` inside the module (e.g. `dev` in `mise.sh`/`apps.sh`, `gnome` in `gnome.sh`).
 - **Strict `sync` order**: `system` → `chezmoi` → `brew` → `mise` (`dev`) → `apps` → `flatpak` → `appimage` → `gnome` (`gnome`). Downstream steps depend on upstream outputs:
   - `mise` (`dev`) requires `mise` from `packages/brew/dev.Brewfile` (minimum version pinned by `MISE_MIN_VERSION` in `scripts/lib/mise.sh`) and copies `packages/mise/dev.toml` to `~/.config/mise/conf.d/dev.toml` (not chezmoi-managed so it stays inactive when `dev` is off).
   - `apps` (`dev`) requires `pnx` from `mise`'s `pnpm` to install global agent skills into `~/.agents/skills/`.
@@ -32,6 +32,7 @@ Fast host-safe checks (no host mutations):
 bash -n bin/dotfiles scripts/ui.sh scripts/lib/*.sh tests/e2e.sh
 sh -n home/private_dot_config/shell/env.sh home/dot_profile
 shellcheck bin/dotfiles scripts/ui.sh scripts/lib/*.sh tests/e2e.sh   # if installed
+shfmt -d -i 2 -ci bin/dotfiles scripts/ui.sh scripts/lib/*.sh tests/e2e.sh home/private_dot_config/shell/env.sh home/dot_profile
 chezmoi diff --source="$PWD"                                        # preview dotfile changes
 dotfiles doctor                                                     # read-only host check (--strict fails on extras)
 ```
@@ -46,4 +47,4 @@ Ephemeral Docker E2E tests (mounts repo `:ro`, host untouched, requires Docker):
 ```
 
 - **E2E coverage gap**: `tests/e2e.sh` passes `--skip-gnome --skip-desktop-apps`, so Flatpak apps, AppImages, GNOME extensions/`dconf`, and Kitty are not exercised in Docker.
-- **CI**: `.github/workflows/e2e.yml` is `workflow_dispatch` only (does not run automatically on push or PR).
+- **CI**: `.github/workflows/lint.yml` runs syntax, ShellCheck, and `shfmt` checks on pushes to `main` and PRs. `.github/workflows/e2e.yml` is `workflow_dispatch` only (does not run automatically on push or PR).
