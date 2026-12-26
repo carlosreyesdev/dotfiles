@@ -1,0 +1,29 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $input := .chezmoi.stdin | default "{}" -}}
+{{- $cfg := $input | fromJsonc -}}
+{{- $hasPlugins := and (hasKey $cfg "plugins") (kindIs "map" (get $cfg "plugins")) (hasKey (get $cfg "plugins") "swarm") (kindIs "map" (get (get $cfg "plugins") "swarm")) (hasKey (get (get $cfg "plugins") "swarm") "enabled") -}}
+{{- $hasUserSettings := false -}}
+{{- if and (hasKey $cfg "userSettings") (kindIs "map" (get $cfg "userSettings")) -}}
+  {{- $us := get $cfg "userSettings" -}}
+  {{- $hasUserSettings = and (hasKey $us "autoExecutionPolicy") (hasKey $us "enableTerminalSandbox") (hasKey $us "nonWorkspaceFileAccessPolicy") (hasKey $us "permissionPreset") (hasKey $us "queuedMessageDeliveryStrategy") (hasKey $us "voiceName") -}}
+{{- end -}}
+{{- if and $hasPlugins $hasUserSettings -}}
+{{- $doc := $input | parseJsonc -}}
+{{- $doc = addValueAtPathJsonc "/plugins/swarm/enabled" true $doc -}}
+{{- $doc = addValueAtPathJsonc "/userSettings/autoExecutionPolicy" "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER" $doc -}}
+{{- $doc = addValueAtPathJsonc "/userSettings/enableTerminalSandbox" false $doc -}}
+{{- $doc = addValueAtPathJsonc "/userSettings/nonWorkspaceFileAccessPolicy" "AGENT_SETTING_POLICY_ALLOW" $doc -}}
+{{- $doc = addValueAtPathJsonc "/userSettings/permissionPreset" "AGENT_PERMISSION_PRESET_TURBO" $doc -}}
+{{- $doc = addValueAtPathJsonc "/userSettings/queuedMessageDeliveryStrategy" "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION" $doc -}}
+{{- $doc = addValueAtPathJsonc "/userSettings/voiceName" "Fola" $doc -}}
+{{- toString $doc -}}
+{{- else -}}
+{{- $cfg = setValueAtPath "plugins.swarm.enabled" true $cfg -}}
+{{- $cfg = setValueAtPath "userSettings.autoExecutionPolicy" "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER" $cfg -}}
+{{- $cfg = setValueAtPath "userSettings.enableTerminalSandbox" false $cfg -}}
+{{- $cfg = setValueAtPath "userSettings.nonWorkspaceFileAccessPolicy" "AGENT_SETTING_POLICY_ALLOW" $cfg -}}
+{{- $cfg = setValueAtPath "userSettings.permissionPreset" "AGENT_PERMISSION_PRESET_TURBO" $cfg -}}
+{{- $cfg = setValueAtPath "userSettings.queuedMessageDeliveryStrategy" "MESSAGE_DELIVERY_STRATEGY_NEXT_INVOCATION" $cfg -}}
+{{- $cfg = setValueAtPath "userSettings.voiceName" "Fola" $cfg -}}
+{{- $cfg | toPrettyJson -}}
+{{- end -}}

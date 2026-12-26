@@ -1,0 +1,21 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $input := .chezmoi.stdin | default "{}" -}}
+{{- $storage := $input | fromJsonc -}}
+{{- if and (hasKey $storage "projectsGroupBy") (hasKey $storage "onboardingPersonaId") (hasKey $storage "keepComputerAwake") (hasKey $storage "runInBackground") (hasKey $storage "jetski.seasonalTouches.enabled") (hasKey $storage "defaultLinkOpenTarget") -}}
+{{- $doc := $input | parseJsonc -}}
+{{- $doc = addValueAtPathJsonc "/projectsGroupBy" "status" $doc -}}
+{{- $doc = addValueAtPathJsonc "/onboardingPersonaId" "engineering" $doc -}}
+{{- $doc = addValueAtPathJsonc "/keepComputerAwake" "true" $doc -}}
+{{- $doc = addValueAtPathJsonc "/runInBackground" "true" $doc -}}
+{{- $doc = addValueAtPathJsonc "/jetski.seasonalTouches.enabled" "false" $doc -}}
+{{- $doc = addValueAtPathJsonc "/defaultLinkOpenTarget" "external" $doc -}}
+{{- toString $doc -}}
+{{- else -}}
+{{- $storage = set $storage "projectsGroupBy" "status" -}}
+{{- $storage = set $storage "onboardingPersonaId" "engineering" -}}
+{{- $storage = set $storage "keepComputerAwake" "true" -}}
+{{- $storage = set $storage "runInBackground" "true" -}}
+{{- $storage = set $storage "jetski.seasonalTouches.enabled" "false" -}}
+{{- $storage = set $storage "defaultLinkOpenTarget" "external" -}}
+{{- $storage | toPrettyJson -}}
+{{- end -}}
