@@ -6,7 +6,7 @@
 {{- $doc = addValueAtPathJsonc "/projectsGroupBy" "status" $doc -}}
 {{- $doc = addValueAtPathJsonc "/onboardingPersonaId" "engineering" $doc -}}
 {{- $doc = addValueAtPathJsonc "/keepComputerAwake" "true" $doc -}}
-{{- $doc = addValueAtPathJsonc "/runInBackground" "true" $doc -}}
+{{- $doc = addValueAtPathJsonc "/runInBackground" "false" $doc -}}
 {{- $doc = addValueAtPathJsonc "/jetski.seasonalTouches.enabled" "false" $doc -}}
 {{- $doc = addValueAtPathJsonc "/defaultLinkOpenTarget" "external" $doc -}}
 {{- toString $doc -}}
